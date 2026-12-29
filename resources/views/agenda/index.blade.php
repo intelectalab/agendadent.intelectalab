@@ -40,7 +40,7 @@
             @if ($sillones->isEmpty())
                 <div class="vacio">Esta sede no tiene sillones activos. El administrador puede crearlos en Configuración.</div>
             @else
-                <div class="cal" style="--columnas: {{ $sillones->count() }}" @if ($fecha->isSameDay(now($zona))) data-agenda-hoy @endif data-inicio="{{ $inicio }}" data-fin="{{ $fin }}" data-px-min="{{ $pxMin }}" data-paso="{{ $paso }}" data-fecha="{{ $fecha->format('Y-m-d') }}">
+                <div class="cal" style="--columnas: {{ $sillones->count() }}" @if ($fecha->isSameDay(now($zona))) data-agenda-hoy data-inicio="{{ $inicio }}" data-fin="{{ $fin }}" data-px-min="{{ $pxMin }}" @endif>
                     <div class="cal-cab"></div>
                     @foreach ($sillones as $sillon)<div class="cal-cab">{{ $sillon->nombre }}</div>@endforeach
 
@@ -50,7 +50,7 @@
                         @endfor
                     </div>
                     @foreach ($sillones as $sillon)
-                        <div class="cal-col" data-sillon="{{ $sillon->uuid }}" style="height: {{ ($fin - $inicio) * 60 * $pxMin }}px">
+                        <div class="cal-col" style="height: {{ ($fin - $inicio) * 60 * $pxMin }}px">
                             @if ($puedeGestionar)
                                 @for ($m = 0; $m < ($fin - $inicio) * 60; $m += $paso)
                                     @php $hora = sprintf('%02d:%02d', $inicio + intdiv($m, 60), $m % 60); @endphp
@@ -63,7 +63,7 @@
                                     $minDesde = ($ini->hour - $inicio) * 60 + $ini->minute;
                                     $dur = $cita->inicia_en->diffInMinutes($cita->termina_en);
                                 @endphp
-                                <a @class(["cita", "estado-".$cita->estado, "corta" => $dur < 45, "movible" => $puedeGestionar && $cita->esEditable()]) href="{{ route('agenda.citas.show', $cita) }}" @if ($puedeGestionar && $cita->esEditable()) data-mover="{{ route('agenda.citas.mover', $cita) }}" data-duracion="{{ $dur }}" @endif style="top: {{ max(0, $minDesde) * $pxMin }}px; height: {{ max(22, $dur * $pxMin - 3) }}px">
+                                <a @class(["cita", "estado-".$cita->estado, "corta" => $dur < 45]) href="{{ route('agenda.citas.show', $cita) }}" style="top: {{ max(0, $minDesde) * $pxMin }}px; height: {{ max(22, $dur * $pxMin - 3) }}px">
                                     <strong>{{ $ini->format('H:i') }} · {{ $cita->paciente->nombreCompleto() }}</strong>
                                     <span>{{ $cita->profesional->nombreCompleto() }}{{ $cita->motivo ? ' · '.$cita->motivo : '' }}</span>
                                     <em>{{ \App\Domain\Agenda\Modelos\Cita::ESTADOS[$cita->estado] }}</em>
@@ -103,9 +103,6 @@
                     <span><i class="estado-{{ $e }}"></i>{{ \App\Domain\Agenda\Modelos\Cita::ESTADOS[$e] }}</span>
                 @endforeach
             </div>
-            @if ($puedeGestionar)
-                <p class="leyenda-arrastre">Arrastra una cita programada o confirmada para cambiarla de hora o de sillón.</p>
-            @endif
         </aside>
     </div>
 @endsection

@@ -24,7 +24,6 @@ use App\Domain\Pacientes\Modelos\Paciente;
 use App\Support\Tenancy\ContextoEmpresa;
 use Database\Seeders\RolesYPermisosSeeder;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
 /**
@@ -37,7 +36,6 @@ class ClinicasDemoSeeder extends Seeder
     {
         $this->call([\Database\Seeders\Catalogos\CatalogoPiezaFdiSeeder::class, RolesYPermisosSeeder::class]);
         $clave = Hash::make(config('agendadent.clave_demo'));
-        $this->catalogoDeHallazgosDePrueba();
 
         $clinicas = [
             [
@@ -114,7 +112,6 @@ class ClinicasDemoSeeder extends Seeder
                             'examen' => 'Higiene oral regular. Se observa lesión cariosa en sector posterior derecho.',
                             'plan_terapeutico' => 'Radiografía periapical y restauración. Control en dos semanas.',
                         ]);
-                        $this->odontogramaInicial($atencion);
                         $firmar->ejecutar($atencion, $primerOdontologo);
                         $recetas = app(GestionarReceta::class);
                         $receta = $recetas->crear($atencion, $primerOdontologo, [
@@ -272,44 +269,5 @@ He sido informado de que puedo ejercer mis derechos de acceso, rectificación, c
 
 Fecha: {fecha}
 TXT.$nota]);
-    }
-
-    /**
-     * Catálogo de hallazgos SOLO PARA PROBAR la pantalla, mientras no se cargue el de
-     * la NTS 188. Códigos DEMO-*, sin siglas y con la norma marcada como no normativa.
-     * Si el catálogo oficial ya está cargado, no se agrega nada.
-     */
-    private function catalogoDeHallazgosDePrueba(): void
-    {
-        if (DB::table('catalogo_hallazgo')->where('codigo', 'not like', 'DEMO-%')->exists()) {
-            return;
-        }
-        $items = [
-            ['Caries', 'rojo', 'superficie'], ['Restauración', 'azul', 'superficie'], ['Restauración defectuosa', 'rojo', 'superficie'],
-            ['Sellante', 'azul', 'superficie'], ['Fractura', 'rojo', 'pieza'], ['Pieza ausente', 'azul', 'pieza'],
-            ['Corona', 'azul', 'pieza'], ['Endodoncia', 'azul', 'pieza'], ['Extracción indicada', 'rojo', 'pieza'],
-        ];
-        foreach ($items as $i => [$nombre, $color, $ambito]) {
-            DB::table('catalogo_hallazgo')->updateOrInsert(
-                ['codigo' => sprintf('DEMO-%02d', $i + 1), 'vigente_desde' => '2026-01-01'],
-                ['nombre' => $nombre, 'color' => $color, 'ambito' => $ambito, 'sigla' => null, 'norma' => 'Catálogo básico (se reemplaza por el oficial)'],
-            );
-        }
-    }
-
-    private function odontogramaInicial($atencion): void
-    {
-        $gestion = app(\App\Domain\Odontograma\Acciones\GestionarOdontograma::class);
-        $odontograma = $gestion->iniciar($atencion, 'permanente');
-        $id = fn ($nombre) => DB::table('catalogo_hallazgo')->where('codigo', 'like', 'DEMO-%')->where('nombre', $nombre)->value('id');
-        foreach ([
-            [46, 'oclusal_incisal', 'Caries'], [46, 'distal', 'Caries'], [47, 'oclusal_incisal', 'Restauración'],
-            [16, 'oclusal_incisal', 'Restauración'], [15, 'mesial', 'Caries'], [26, 'oclusal_incisal', 'Sellante'],
-            [18, null, 'Pieza ausente'], [36, null, 'Corona'], [24, 'vestibular', 'Restauración defectuosa'],
-        ] as [$pieza, $superficie, $nombre]) {
-            if ($catalogo = $id($nombre)) {
-                $gestion->agregar($odontograma, ['pieza_fdi' => $pieza, 'superficie' => $superficie, 'catalogo_hallazgo_id' => $catalogo]);
-            }
-        }
     }
 }

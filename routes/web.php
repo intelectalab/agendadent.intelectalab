@@ -3,8 +3,6 @@
 use App\Http\Controllers\AccesoController;
 use App\Http\Controllers\AgendaController;
 use App\Http\Controllers\AtencionController;
-use App\Http\Controllers\BuscadorController;
-use App\Http\Controllers\OdontogramaController;
 use App\Http\Controllers\AuditoriaController;
 use App\Http\Controllers\CajaController;
 use App\Http\Controllers\ConsentimientoController;
@@ -30,7 +28,6 @@ Route::middleware('guest')->group(function () {
 Route::middleware(['auth', 'empresa', 'seguridad'])->group(function () {
     Route::post('/salir', [AccesoController::class, 'salir'])->name('salir');
     Route::get('/', [InicioController::class, 'index'])->name('inicio');
-    Route::get('/buscar', BuscadorController::class)->name('buscar');
 
     // Mi cuenta y segundo factor
     Route::get('/segundo-factor', [SegundoFactorController::class, 'formulario'])->name('segundo-factor');
@@ -64,7 +61,6 @@ Route::middleware(['auth', 'empresa', 'seguridad'])->group(function () {
             Route::post('/agenda/citas', [AgendaController::class, 'store'])->name('agenda.citas.store');
             Route::get('/agenda/citas/{cita}/editar', [AgendaController::class, 'edit'])->name('agenda.citas.edit');
             Route::put('/agenda/citas/{cita}', [AgendaController::class, 'update'])->name('agenda.citas.update');
-            Route::patch('/agenda/citas/{cita}/mover', [AgendaController::class, 'mover'])->name('agenda.citas.mover');
         });
         Route::get('/agenda/citas/{cita}', [AgendaController::class, 'show'])->name('agenda.citas.show');
         Route::post('/agenda/citas/{cita}/estado', [AgendaController::class, 'estado'])->name('agenda.citas.estado');
@@ -85,17 +81,6 @@ Route::middleware(['auth', 'empresa', 'seguridad'])->group(function () {
         Route::post('/atenciones/{atencion}/corregir', [AtencionController::class, 'corregir'])->name('atenciones.corregir');
     });
     Route::post('/atenciones/{atencion}/firmar', [AtencionController::class, 'firmar'])->name('atenciones.firmar')->middleware('permiso:firmar_acto_clinico');
-    Route::middleware('permiso:ver_historia_clinica')->group(function () {
-        Route::get('/atenciones/{atencion}/odontograma', [OdontogramaController::class, 'show'])->name('odontogramas.show');
-        Route::get('/odontogramas/{odontograma}', [OdontogramaController::class, 'version'])->name('odontogramas.version');
-    });
-    Route::middleware('permiso:registrar_atencion')->group(function () {
-        Route::post('/atenciones/{atencion}/odontograma', [OdontogramaController::class, 'iniciar'])->name('odontogramas.iniciar');
-        Route::put('/atenciones/{atencion}/odontograma/denticion', [OdontogramaController::class, 'dentadura'])->name('odontogramas.dentadura');
-        Route::post('/atenciones/{atencion}/odontograma/hallazgos', [OdontogramaController::class, 'agregar'])->name('odontogramas.agregar');
-        Route::delete('/atenciones/{atencion}/odontograma/hallazgos/{hallazgo}', [OdontogramaController::class, 'quitar'])->whereNumber('hallazgo')->name('odontogramas.quitar');
-    });
-    Route::post('/atenciones/{atencion}/odontograma/firmar', [OdontogramaController::class, 'firmar'])->name('odontogramas.firmar')->middleware('permiso:firmar_acto_clinico');
     Route::get('/atenciones/{atencion}', [AtencionController::class, 'show'])->name('atenciones.show')->middleware('permiso:ver_historia_clinica');
 
     // Consentimientos
