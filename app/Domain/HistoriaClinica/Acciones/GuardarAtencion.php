@@ -1,0 +1,49 @@
+<?php
+
+namespace App\Domain\HistoriaClinica\Acciones;
+
+use App\Domain\Empresa\Modelos\Sede;
+use App\Domain\HistoriaClinica\Excepciones\AtencionFirmadaInmutable;
+use App\Domain\HistoriaClinica\Modelos\Atencion;
+use App\Domain\HistoriaClinica\Modelos\HistoriaClinica;
+use App\Domain\HistoriaClinica\Modelos\Profesional;
+
+/** Crea o edita una atención en borrador. Una firmada no se toca (CLAUDE.md 2.2). */
+class GuardarAtencion
+{
+    /** @param array{tipo:string,motivo_consulta:string,anamnesis:?string,examen:?string,plan_terapeutico:?string} $datos */
+    public function crear(HistoriaClinica $historia, Profesional $profesional, array $datos, ?Atencion $corrige = null): Atencion
+    {
+        return Atencion::create([
+            'historia_clinica_id' => $historia->id,
+            // Pendiente: sede activa del usuario (usuario_sede). Hoy se usa la primera sede.
+            'sede_id' => Sede::orderBy('id')->value('id'),
+            'profesional_id' => $profesional->id,
+            'corrige_atencion_id' => $corrige?->id,
+            ...$this->campos($datos),
+        ]);
+    }
+
+    public function actualizar(Atencion $atencion, array $datos): Atencion
+    {
+        if ($atencion->estaFirmada()) {
+            throw new AtencionFirmadaInmutable;
+        }
+
+        $atencion->update($this->campos($datos));
+
+        return $atencion;
+    }
+
+    private function campos(array $datos): array
+    {
+        return [
+            'tipo' => $datos['tipo'],
+            'motivo_consulta' => $datos['motivo_consulta'],
+            'anamnesis' => $datos['anamnesis'] ?? null,
+            // DECISIÓN ABIERTA: estructura del examen estomatológico (jsonb). Por ahora, texto.
+            'examen_estomatologico' => filled($datos['examen'] ?? null) ? ['descripcion' => $datos['examen']] : null,
+            'plan_terapeutico' => $datos['plan_terapeutico'] ?? null,
+        ];
+    }
+}
