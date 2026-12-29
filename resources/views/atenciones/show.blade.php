@@ -63,6 +63,29 @@
         </div>
     </div>
 
+    <div class="tarjeta odontograma-resumen" style="margin-top:20px">
+        <div class="titulo-tarjeta">
+            <h2>Odontograma</h2>
+            @if ($odontograma && $odontograma->atencion_id === $atencion->id)
+                <span class="etiqueta {{ $odontograma->estaFirmado() ? 'firmada' : 'borrador' }}">{{ $odontograma->nombre() }} · {{ $odontograma->estaFirmado() ? 'firmado' : 'borrador' }}</span>
+            @elseif ($odontograma)
+                <span class="etiqueta gris">Última versión firmada</span>
+            @endif
+            <a class="boton {{ $odontograma ? 'sec' : '' }} chico derecha" href="{{ route('odontogramas.show', $atencion) }}">
+                @if (! $odontograma) {{ $esAutor && ! $atencion->estaFirmada() ? 'Crear odontograma inicial' : 'Ver odontograma' }}
+                @elseif ($odontograma->atencion_id !== $atencion->id && $esAutor && ! $atencion->estaFirmada()) Registrar evolución
+                @else Abrir odontograma @endif
+            </a>
+        </div>
+        @if ($odontograma)
+            <a class="lienzo-odonto mini" href="{{ route('odontogramas.show', $atencion) }}">
+                @include('odontogramas.carta', ['dentadura' => $odontograma->dentadura, 'hallazgos' => $odontograma->hallazgos, 'editable' => false])
+            </a>
+        @else
+            <div class="vacio chico">Este paciente aún no tiene odontograma inicial.</div>
+        @endif
+    </div>
+
     @php $u = auth()->user(); @endphp
     <div class="rejilla dos-iguales" style="margin-top:20px">
         <div class="tarjeta">

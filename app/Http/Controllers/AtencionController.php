@@ -48,8 +48,10 @@ class AtencionController extends Controller
         $consentimientos = Consentimiento::with('plantilla', 'registradoPor')->where('atencion_id', $atencion->id)->orderBy('id')->get();
         $recetas = Receta::with('items')->where('atencion_id', $atencion->id)->orderBy('id')->get();
         $plantillas = PlantillaConsentimiento::where('activa', true)->orderBy('tipo')->orderBy('titulo')->get();
+        $odontograma = \App\Domain\Odontograma\Modelos\Odontograma::with('hallazgos.catalogo')->where('atencion_id', $atencion->id)->first()
+            ?? \App\Domain\Odontograma\Acciones\GestionarOdontograma::vigente($atencion->historia_clinica_id)?->load('hallazgos.catalogo');
 
-        return view('atenciones.show', compact('atencion', 'paciente', 'esAutor', 'consentimientos', 'recetas', 'plantillas'));
+        return view('atenciones.show', compact('atencion', 'paciente', 'esAutor', 'consentimientos', 'recetas', 'plantillas', 'odontograma'));
     }
 
     public function edit(Request $request, Atencion $atencion)

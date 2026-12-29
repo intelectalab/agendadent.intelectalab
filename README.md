@@ -17,6 +17,7 @@ está en `docs/`.
 | Historia clínica | Atenciones en borrador, firma, corrección como atención nueva, vínculo con la cita | Atención firmada inmutable (trigger) |
 | Consentimientos | Textos versionados, impresión con datos del paciente, registro del documento firmado a mano | Sin firma electrónica del paciente; documento inmutable con huella |
 | Recetas | Medicamentos con dosis, frecuencia y duración; firma e impresión | Receta firmada inmutable (trigger) |
+| Odontograma | Carta FDI con cinco superficies por pieza, dentición permanente, decidua o mixta, evoluciones con cambios respecto de la versión anterior | Odontograma firmado inmutable (trigger); un solo inicial por historia; catálogo cerrado |
 | Auditoría | Registro de cada acceso a la historia clínica | Tabla de solo inserción |
 | Servicios | Catálogo con precio de lista y afectación al IGV elegida por la clínica | Sin tasa ni afectación en código (2.8) |
 | Planes de tratamiento | Presupuesto por pieza, aceptación total o parcial, cuotas | Precio congelado al aceptar (trigger) |
@@ -61,7 +62,7 @@ contraseña `demo1234`:
 ## Pruebas
 
 ```bash
-php artisan test                        # 96 pruebas
+php artisan test                        # 108 pruebas
 php artisan test --group=tenancy        # aislamiento multiempresa
 php artisan test --filter=CobranzaYCaja # cobranza y caja
 ```
@@ -75,3 +76,15 @@ reglas críticas viven en triggers y restricciones que SQLite no tiene.
 - El segundo factor queda obligatorio para roles clínicos y administrador.
 - Revisar con el contador la afectación al IGV de cada servicio.
 - Reemplazar los simulados de `app/Integrations/` por los proveedores contratados.
+
+## Atajos de la interfaz
+
+- **Ctrl+K** abre el buscador rápido: pacientes por nombre, DNI o número de historia, y accesos a cada pantalla según el rol.
+- En la **agenda**, las citas programadas o confirmadas se arrastran a otra hora u otro sillón. Si hay cruce, se rechaza y la cita vuelve a su lugar.
+
+## Catálogo de hallazgos del odontograma
+
+El catálogo oficial de la NTS 188 no se inventa. Mientras no se cargue el archivo
+`database/seeders/catalogos/datos/nts188-hallazgos.csv`, los datos de prueba traen un
+catálogo mínimo marcado con códigos `DEMO-*` y norma "Prueba, no normativo", que la
+pantalla identifica como tal. Al cargar el catálogo oficial, el de prueba deja de sembrarse.

@@ -105,6 +105,39 @@ class AgendaController extends Controller
         return redirect()->route('agenda.citas.show', $cita)->with('exito', 'Cita reprogramada.');
     }
 
+    /** Mover una cita arrastrándola en la agenda: cambia hora y sillón, conserva duración y profesional. */
+    public function mover(Request $request, Cita $cita, ProgramarCita $programar)
+    {
+        $datos = $request->validate([
+            'sillon' => ['required', 'uuid'],
+            'fecha' => ['required', 'date_format:Y-m-d'],
+            'hora' => ['required', 'date_format:H:i'],
+        ]);
+        $sillon = Sillon::where('uuid', $datos['sillon'])->where('activo', true)->first();
+        if (! $sillon) {
+            return response()->json(['mensaje' => 'Ese sillón no está disponible.'], 422);
+        }
+        $inicio = \Illuminate\Support\Carbon::createFromFormat('Y-m-d H:i', $datos['fecha'].' '.$datos['hora'], config('agendadent.zona_horaria'))->utc();
+        $duracion = $cita->inicia_en->diffInMinutes($cita->termina_en);
+
+        try {
+            $programar->reprogramar($cita, [
+                'sillon_id' => $sillon->id,
+                'profesional_id' => $cita->profesional_id,
+                'inicia_en' => $inicio,
+                'termina_en' => $inicio->copy()->addMinutes($duracion),
+                'motivo' => $cita->motivo,
+            ]);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            return response()->json(['mensaje' => collect($e->errors())->flatten()->first()], 422);
+        }
+
+        $mensaje = 'Cita de '.$cita->paciente->nombreCompleto().' movida a las '.$datos['hora'].' en '.$sillon->nombre.'.';
+        session()->flash('exito', $mensaje);
+
+        return response()->json(['mensaje' => $mensaje]);
+    }
+
     public function estado(Request $request, Cita $cita, CambiarEstadoCita $cambiar)
     {
         $datos = $request->validate([

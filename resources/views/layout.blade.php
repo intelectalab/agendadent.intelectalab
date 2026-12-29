@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
     <meta charset="utf-8">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('titulo', 'AgendaDent') · AgendaDent</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -37,6 +38,7 @@
         <aside class="lateral" id="lateral">
             <a class="marca" href="{{ route('inicio') }}"><span class="logo-icono">@include('partes.icono', ['n' => 'diente'])</span><span class="nombre">Agenda<b>Dent</b></span></a>
             <div class="clinica"><strong>{{ $empresaMenu }}</strong>{{ \App\Support\SedeActiva::obtener()?->nombre }}</div>
+            <button type="button" class="abrir-buscador" data-abrir-buscador>@include('partes.icono', ['n' => 'buscar'])<span>Buscar</span><kbd>Ctrl K</kbd></button>
             <nav aria-label="Menú principal">
                 @foreach ($enlaces as [$grupo, $items])
                     @php $visibles = array_filter($items, fn ($i) => $i[4]); @endphp
@@ -59,11 +61,23 @@
             <div class="barra-movil">
                 <button type="button" data-abrir-menu aria-label="Abrir menú">@include('partes.icono', ['n' => 'menu'])</button>
                 <a class="marca" href="{{ route('inicio') }}">Agenda<span>Dent</span></a>
+                <button type="button" class="buscar-movil" data-abrir-buscador aria-label="Buscar">@include('partes.icono', ['n' => 'buscar'])</button>
             </div>
             <main class="animar">
                 @yield('contenido')
             </main>
         </div>
+    </div>
+    <div class="paleta" hidden data-url="{{ route('buscar') }}">
+        <div class="paleta-velo" data-cerrar-paleta></div>
+        <div class="paleta-caja" role="dialog" aria-label="Buscador rápido">
+            <div class="paleta-entrada">@include('partes.icono', ['n' => 'buscar'])<input type="search" placeholder="Buscar paciente por nombre, DNI o historia, o ir a una pantalla" autocomplete="off" aria-label="Buscar"><kbd>Esc</kbd></div>
+            <div class="paleta-resultados" role="listbox"></div>
+            <div class="paleta-pie"><span><kbd>↑</kbd><kbd>↓</kbd> moverse</span><span><kbd>Enter</kbd> abrir</span><span><kbd>Ctrl</kbd><kbd>K</kbd> abrir o cerrar</span></div>
+        </div>
+        @foreach (['inicio', 'agenda', 'pacientes', 'caja', 'reportes', 'servicios', 'firma', 'usuarios', 'auditoria', 'escudo', 'flecha'] as $ic)
+            <template data-icono="{{ $ic }}">@include('partes.icono', ['n' => $ic])</template>
+        @endforeach
     </div>
 @else
     @hasSection('pantalla')
