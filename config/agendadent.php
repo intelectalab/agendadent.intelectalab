@@ -36,6 +36,34 @@ return [
     // Vigencia de un link de pago (docs/modelo-datos.md §15: 72 horas por defecto).
     'solicitud_pago_vigencia_horas' => 72,
 
+    // Zona horaria en la que se muestran y capturan las horas. Se guarda en UTC.
+    'zona_horaria' => 'America/Lima',
+
+    // Tipos de afectación al IGV que se pueden asignar a cada servicio (CLAUDE.md 2.8).
+    // Códigos del catálogo 07 de SUNAT. La tasa NO se fija aquí: la aplica el emisor de
+    // comprobantes. Antes de producción, confirmar la lista contra el catálogo vigente.
+    'afectaciones_igv' => [
+        '10' => 'Gravado',
+        '20' => 'Exonerado',
+        '30' => 'Inafecto',
+    ],
+
+    // Segundo factor obligatorio para roles clínicos y administrador. En el entorno
+    // local de demostración se desactiva para no frenar la presentación; en
+    // cualquier otro entorno está activo salvo que se apague explícitamente.
+    'segundo_factor_obligatorio' => (bool) env('SEGUNDO_FACTOR_OBLIGATORIO', env('APP_ENV') !== 'local'),
+
+    // Moneda en la que se muestran montos.
+    'moneda' => 'S/',
+
+    // Agenda: horario visible y duración de cada casillero, en minutos.
+    'agenda' => [
+        'hora_inicio' => 8,
+        'hora_fin' => 20,
+        'casillero_minutos' => 30,
+        'duraciones' => [15, 30, 45, 60, 90, 120],
+    ],
+
     // Cuentas de prueba que crea database/seeders/demo/ClinicasDemoSeeder.php.
     // Solo se muestran en la pantalla de inicio de sesión en el entorno local.
     'usuarios_demo' => [

@@ -1,75 +1,77 @@
-# AgendaDent — esqueleto inicial
+# AgendaDent · versión 1
 
 Sistema de gestión e historia clínica electrónica odontológica, multiempresa, para
 clínicas del Perú. GRUPO DE SOLUCIONES CREATIVAS · organización `intelectalab`.
 
 **Antes de tocar código, lee `CLAUDE.md` completo.** La documentación de traspaso
-está en `docs/` (incluye `backlog-jira.csv` y `PROMPT-INICIAL.md`).
+está en `docs/`.
 
-## Qué hay en este esqueleto
+## Módulos
 
-Primera etapa del plan ("Fundación"), limitada a lo que no depende de decisiones abiertas:
-
-| Pieza | Dónde | Invariante |
+| Módulo | Qué hace | Reglas que se cumplen en la base de datos |
 | --- | --- | --- |
-| Scope global de empresa que **falla** sin empresa activa e ignora un `empresa_id` externo | `app/Support/Tenancy/` | 2.1 |
-| Triggers de base de datos: atención y odontograma firmados no admiten UPDATE/DELETE; hijos de un padre firmado tampoco | `app/Support/BaseDeDatos/Restricciones.php`, `database/migrations/` | 2.2, 2.3 |
-| Un solo odontograma inicial por historia (índice único parcial) | migración `..._crear_odontograma.php` | 2.3 |
-| `auditoria_acceso` append-only | migración `..._crear_pacientes_e_historia_clinica.php` | 2.13 |
-| Catálogos normativos versionados en tablas; FDI cargado; **NTS 188 vacío a propósito** | `database/seeders/catalogos/` | 2.4, 2.21 |
-| Interfaces para RENIEC, firma digital, facturación (GestorPro360), pasarela y WhatsApp, con simulados | `app/Integrations/` | 2.5, 2.9, 2.17 |
-| Límites de planes y umbrales en configuración, sin valores | `config/agendadent.php` | 2.18 |
-| Suites `tenancy`, `inmutabilidad` y `normativa` (19 pruebas) | `tests/Feature/` | — |
+| Acceso | Inicio de sesión, seis perfiles, contraseña temporal, segundo factor (TOTP) | Correo único; secreto cifrado |
+| Usuarios | El administrador crea usuarios, asigna roles y datos del profesional, restablece claves | Nadie combina caja y clínica salvo el titular |
+| Agenda | Día por sillón, citas, reprogramación, estados, sala de espera, tiempo de espera | Sin cruces por sillón ni por profesional (restricción de exclusión) |
+| Pacientes | Registro con RENIEC simulado, ficha administrativa, estado de cuenta, próximas citas | Aislamiento por empresa |
+| Historia clínica | Atenciones en borrador, firma, corrección como atención nueva, vínculo con la cita | Atención firmada inmutable (trigger) |
+| Consentimientos | Textos versionados, impresión con datos del paciente, registro del documento firmado a mano | Sin firma electrónica del paciente; documento inmutable con huella |
+| Recetas | Medicamentos con dosis, frecuencia y duración; firma e impresión | Receta firmada inmutable (trigger) |
+| Auditoría | Registro de cada acceso a la historia clínica | Tabla de solo inserción |
+| Servicios | Catálogo con precio de lista y afectación al IGV elegida por la clínica | Sin tasa ni afectación en código (2.8) |
+| Planes de tratamiento | Presupuesto por pieza, aceptación total o parcial, cuotas | Precio congelado al aceptar (trigger) |
+| Cobros | Pagos aplicados a cuotas por antigüedad, constancia imprimible | Saldo derivado; pago inmutable; sin aplicar de más |
+| Caja | Apertura, movimientos, cierre ciego con arqueo por medio, historial de descuadres | Una caja abierta por sede; efectivo exige caja abierta; caja cerrada inmutable |
+| Inicio | Resumen del día según el rol | — |
+| Reportes | Cobranza por día y medio, por cobrar y vencido, procedimientos aceptados, atenciones, asistencia, exportación CSV | Solo cifras, sin contenido clínico |
 
-Todo lo que depende de algo no decidido está marcado con `DECISIÓN ABIERTA`:
+Lo que depende de algo externo o no decidido está marcado con `DECISIÓN ABIERTA`:
 
 ```bash
 grep -rn "DECISIÓN ABIERTA" app config database
 ```
 
+Los pendientes principales: catálogo oficial NTS 188 para el odontograma, CIE-10,
+credenciales de GestorPro360 (comprobantes electrónicos), proveedor de firma
+digital, pasarela de pago y WhatsApp. Todos están detrás de una interfaz con un
+simulado en `app/Integrations/`, de modo que conectarlos no cambia el resto.
+
 ## Cómo correrlo
 
-Requiere PHP 8.3+, Composer y PostgreSQL 16.
+Requiere PHP 8.3 o superior, Composer y PostgreSQL 16.
 
 ```bash
 composer install
 cp .env.example .env && php artisan key:generate
-# crear la base agendadent y el usuario en PostgreSQL
-php artisan migrate --seed
-php artisan test                       # suite completa
-php artisan test --group=tenancy       # aislamiento multiempresa
-php artisan test --group=inmutabilidad # actos firmados
-```
-
-Las pruebas usan la base `agendadent_test` (ver `phpunit.xml`).
-
-## Lo que todavía no hay
-
-Autenticación y roles (siguiente paso de la Fundación), endpoints de la API,
-cliente React, agenda, cobranza y facturación. El orden propuesto está en el
-documento de análisis inicial.
-
-**Sobre el motor de base de datos:** el esqueleto corre sobre PostgreSQL porque el
-diccionario de datos está escrito con sus tipos. Si se adopta MySQL, las
-restricciones de `Restricciones.php` y los índices parciales deben reescribirse
-antes de la primera migración real.
-
-## Ver las pantallas
-
-```bash
-php artisan migrate:fresh --seed   # en local crea dos clínicas de prueba con usuarios y pacientes
+# crear la base agendadent y el usuario en PostgreSQL (ver .env)
+php artisan migrate:fresh --seed
 php artisan serve
 ```
 
-Abrir http://127.0.0.1:8000 e iniciar sesión con una cuenta de prueba (contraseña `demo1234`):
+Con `APP_ENV=local` se cargan dos clínicas ficticias. Todas las cuentas usan la
+contraseña `demo1234`:
 
-| Correo | Rol | Qué puede hacer |
+| Cuenta | Rol | Clínica |
 | --- | --- | --- |
-| dra.ana@sonrisa.demo | Odontóloga titular | Ver la historia clínica, registrar, firmar y corregir atenciones |
-| recepcion@sonrisa.demo | Recepción | Registrar pacientes; no ve la historia clínica |
-| admin@sonrisa.demo | Administrador | Ver la auditoría de accesos; no ve contenido clínico |
-| dr.carlos@norte.demo | Odontólogo titular (otra clínica) | No ve nada de Clínica Sonrisa |
+| `dra.ana@sonrisa.demo` | Odontólogo titular | Clínica Sonrisa |
+| `recepcion@sonrisa.demo` | Recepción y caja | Clínica Sonrisa |
+| `admin@sonrisa.demo` | Administrador | Clínica Sonrisa |
+| `dr.carlos@norte.demo` | Odontólogo titular | Dental Norte |
 
-Las pantallas están hechas en Blade como prototipo funcional; el cliente definitivo
-es una SPA en React sobre la API REST (CLAUDE.md §3). Pendiente: segundo factor de
-autenticación, obligatorio para roles clínicos y admin.
+## Pruebas
+
+```bash
+php artisan test                        # 96 pruebas
+php artisan test --group=tenancy        # aislamiento multiempresa
+php artisan test --filter=CobranzaYCaja # cobranza y caja
+```
+
+Las pruebas corren contra PostgreSQL real (base `agendadent_test`), porque las
+reglas críticas viven en triggers y restricciones que SQLite no tiene.
+
+## Antes de producción
+
+- `APP_ENV=production`, `APP_DEBUG=false` y HTTPS.
+- El segundo factor queda obligatorio para roles clínicos y administrador.
+- Revisar con el contador la afectación al IGV de cada servicio.
+- Reemplazar los simulados de `app/Integrations/` por los proveedores contratados.

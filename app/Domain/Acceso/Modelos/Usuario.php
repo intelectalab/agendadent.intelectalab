@@ -28,6 +28,8 @@ class Usuario extends Authenticatable
 
     protected $guarded = ['id', 'empresa_id'];
 
+    protected $casts = ['activo' => 'boolean', 'debe_cambiar_clave' => 'boolean', 'segundo_factor_activado_en' => 'datetime', 'ultimo_acceso_en' => 'datetime'];
+
     protected $hidden = ['clave_hash', 'segundo_factor_secreto', 'remember_token'];
 
     private ?array $permisosCache = null;
@@ -68,6 +70,12 @@ class Usuario extends Authenticatable
             ->pluck('permiso.codigo')->unique()->values()->all();
 
         return in_array($codigo, $this->permisosCache, true);
+    }
+
+    /** Roles con acceso clínico y el administrador usan segundo factor (docs/convenciones.md §6). */
+    public function requiereSegundoFactor(): bool
+    {
+        return $this->tienePermiso('ver_historia_clinica') || $this->tienePermiso('gestionar_usuarios');
     }
 
     public function nombreRoles(): string

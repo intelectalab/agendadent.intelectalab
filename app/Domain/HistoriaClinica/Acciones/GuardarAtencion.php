@@ -2,6 +2,7 @@
 
 namespace App\Domain\HistoriaClinica\Acciones;
 
+use App\Domain\Agenda\Modelos\Cita;
 use App\Domain\Empresa\Modelos\Sede;
 use App\Domain\HistoriaClinica\Excepciones\AtencionFirmadaInmutable;
 use App\Domain\HistoriaClinica\Modelos\Atencion;
@@ -12,12 +13,13 @@ use App\Domain\HistoriaClinica\Modelos\Profesional;
 class GuardarAtencion
 {
     /** @param array{tipo:string,motivo_consulta:string,anamnesis:?string,examen:?string,plan_terapeutico:?string} $datos */
-    public function crear(HistoriaClinica $historia, Profesional $profesional, array $datos, ?Atencion $corrige = null): Atencion
+    public function crear(HistoriaClinica $historia, Profesional $profesional, array $datos, ?Atencion $corrige = null, ?Cita $cita = null): Atencion
     {
         return Atencion::create([
             'historia_clinica_id' => $historia->id,
             // Pendiente: sede activa del usuario (usuario_sede). Hoy se usa la primera sede.
-            'sede_id' => Sede::orderBy('id')->value('id'),
+            'sede_id' => $cita?->sede_id ?? Sede::orderBy('id')->value('id'),
+            'cita_id' => $cita?->id,
             'profesional_id' => $profesional->id,
             'corrige_atencion_id' => $corrige?->id,
             ...$this->campos($datos),

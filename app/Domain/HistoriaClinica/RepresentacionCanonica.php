@@ -35,6 +35,24 @@ class RepresentacionCanonica
         return json_encode(self::ordenar($datos), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }
 
+    public static function deReceta(\App\Domain\Recetas\Modelos\Receta $receta): string
+    {
+        $datos = [
+            'version' => self::VERSION,
+            'receta' => $receta->uuid,
+            'empresa_id' => $receta->empresa_id,
+            'atencion_id' => $receta->atencion_id,
+            'profesional_id' => $receta->profesional_id,
+            'indicaciones_generales' => $receta->indicaciones_generales,
+            'items' => $receta->items->map(fn ($i) => [
+                'denominacion' => $i->denominacion_libre, 'dosis' => $i->dosis, 'frecuencia' => $i->frecuencia,
+                'duracion' => $i->duracion, 'indicaciones' => $i->indicaciones,
+            ])->values()->all(),
+        ];
+
+        return json_encode(self::ordenar($datos), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    }
+
     private static function ordenar(mixed $valor): mixed
     {
         if (! is_array($valor)) {

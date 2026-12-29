@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\ExigirPermiso;
+use App\Http\Middleware\ExigirSeguridadDeCuenta;
 use App\Http\Middleware\FijarEmpresaDesdeUsuario;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -18,6 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'empresa' => FijarEmpresaDesdeUsuario::class,
             'permiso' => ExigirPermiso::class,
+            'seguridad' => ExigirSeguridadDeCuenta::class,
         ]);
         // La empresa se fija antes de resolver los modelos de la URL (CLAUDE.md 2.1).
         $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: FijarEmpresaDesdeUsuario::class);

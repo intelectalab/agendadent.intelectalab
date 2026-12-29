@@ -43,7 +43,7 @@ class AccesoYRolesTest extends TestCase
 
     public function test_inicia_sesion_con_credenciales_correctas(): void
     {
-        $this->post('/login', ['correo' => 'dra.ana@sonrisa.demo', 'clave' => 'demo1234'])->assertRedirect('/pacientes');
+        $this->post('/login', ['correo' => 'dra.ana@sonrisa.demo', 'clave' => 'demo1234'])->assertRedirect('/');
         $this->assertAuthenticated();
     }
 

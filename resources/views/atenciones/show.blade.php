@@ -62,4 +62,70 @@
             @endif
         </div>
     </div>
+
+    @php $u = auth()->user(); @endphp
+    <div class="rejilla dos-iguales" style="margin-top:20px">
+        <div class="tarjeta">
+            <div class="titulo-tarjeta"><h2>Consentimientos</h2><span class="etiqueta gris derecha">{{ $consentimientos->count() }}</span></div>
+            @forelse ($consentimientos as $c)
+                <a class="fila espera" href="{{ route('consentimientos.documento', $c) }}" target="_blank">
+                    <strong>{{ $c->plantilla->titulo }} <span class="sub">{{ $c->texto_version }}</span></strong>
+                    <span>{{ \App\Domain\Consentimientos\Modelos\Consentimiento::MEDIOS[$c->medio] }} · registró {{ $c->registradoPor->nombre }} el {{ hora_local($c->creado_en) }}</span>
+                </a>
+            @empty
+                <div class="vacio chico">Sin consentimientos registrados en esta atención.</div>
+            @endforelse
+            @if ($u->tienePermiso('registrar_consentimiento'))
+                @if ($plantillas->isEmpty())
+                    <div class="pie-tarjeta">No hay textos de consentimiento publicados.@if ($u->tienePermiso('gestionar_plantillas')) <a href="{{ route('plantillas.create') }}">Crear uno</a>.@endif</div>
+                @else
+                    <form class="ficha una-columna borde-arriba" method="post" action="{{ route('consentimientos.store', $atencion) }}" enctype="multipart/form-data">
+                        @csrf
+                        <div class="campo">
+                            <label for="plantilla">1. Elige el texto e imprímelo para que el paciente lo firme</label>
+                            <div class="en-linea">
+                                <select id="plantilla" name="plantilla" required>
+                                    @foreach ($plantillas as $p)<option value="{{ $p->uuid }}" data-imprimir="{{ route('consentimientos.imprimir', [$atencion, $p]) }}" @selected(old('plantilla') === $p->uuid)>{{ $p->titulo }} ({{ $p->version }})</option>@endforeach
+                                </select>
+                                <a class="boton sec" id="imprimir-consentimiento" target="_blank" href="{{ route('consentimientos.imprimir', [$atencion, $plantillas->first()]) }}">Imprimir</a>
+                            </div>
+                        </div>
+                        <div class="campo">
+                            <label for="medio">2. Medio de firma</label>
+                            <select id="medio" name="medio">
+                                @foreach (\App\Domain\Consentimientos\Modelos\Consentimiento::MEDIOS as $k => $v)<option value="{{ $k }}">{{ $v }}</option>@endforeach
+                            </select>
+                        </div>
+                        <div @class(['campo', 'invalido' => $errors->has('documento')])>
+                            <label for="documento">3. Adjunta el documento firmado (PDF, JPG o PNG)</label>
+                            <input id="documento" name="documento" type="file" accept=".pdf,.jpg,.jpeg,.png" required>
+                            @error('documento')<div class="error">{{ $message }}</div>@enderror
+                        </div>
+                        <p class="ayuda" style="margin:0">El consentimiento informado lo firma el paciente a mano o con huella. La norma no permite firma electrónica del paciente.</p>
+                        <div class="acciones"><button class="boton" type="submit">Registrar consentimiento</button></div>
+                    </form>
+                    <script>
+                        document.getElementById('plantilla').addEventListener('change', e => document.getElementById('imprimir-consentimiento').href = e.target.selectedOptions[0].dataset.imprimir);
+                    </script>
+                @endif
+            @endif
+        </div>
+
+        <div class="tarjeta">
+            <div class="titulo-tarjeta">
+                <h2>Recetas</h2>
+                @if ($u->tienePermiso('emitir_receta') && $u->profesional())
+                    <a class="boton chico derecha" href="{{ route('recetas.create', $atencion) }}">Nueva receta</a>
+                @endif
+            </div>
+            @forelse ($recetas as $r)
+                <a class="fila espera" href="{{ route('recetas.show', $r) }}">
+                    <strong>{{ $r->items->pluck('denominacion_libre')->join(', ') }}</strong>
+                    <span>{{ $r->estaFirmada() ? 'Firmada el '.hora_local($r->firmada_en) : 'Borrador sin firmar' }}</span>
+                </a>
+            @empty
+                <div class="vacio chico">Sin recetas en esta atención.</div>
+            @endforelse
+        </div>
+    </div>
 @endsection

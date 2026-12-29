@@ -2,7 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Agenda\Modelos\Cita;
 use App\Domain\Auditoria\RegistrarAccesoClinico;
+use App\Domain\Consentimientos\Modelos\Consentimiento;
+use App\Domain\Consentimientos\Modelos\PlantillaConsentimiento;
+use App\Domain\Recetas\Modelos\Receta;
 use App\Domain\HistoriaClinica\Acciones\FirmarAtencion;
 use App\Domain\HistoriaClinica\Acciones\GuardarAtencion;
 use App\Domain\HistoriaClinica\Excepciones\AtencionFirmadaInmutable;
@@ -19,13 +23,16 @@ class AtencionController extends Controller
     {
         $this->exigirProfesional($request);
 
-        return view('atenciones.form', ['paciente' => $paciente, 'atencion' => null, 'corrige' => null]);
+        $cita = $this->citaDelPaciente($request->query('cita'), $paciente);
+
+        return view('atenciones.form', ['paciente' => $paciente, 'atencion' => null, 'corrige' => null, 'cita' => $cita]);
     }
 
     public function store(AtencionRequest $request, Paciente $paciente, GuardarAtencion $guardar)
     {
         $profesional = $this->exigirProfesional($request);
-        $atencion = $guardar->crear($paciente->historiaClinica, $profesional, $request->validated());
+        $cita = $this->citaDelPaciente($request->input('cita'), $paciente);
+        $atencion = $guardar->crear($paciente->historiaClinica, $profesional, $request->validated(), cita: $cita);
         $this->auditoria->registrar($request->user(), $paciente->id, 'registrar_atencion', "atencion:{$atencion->uuid}");
 
         return redirect()->route('atenciones.show', $atencion)->with('exito', 'Atención guardada como borrador. Puedes seguir editándola hasta firmarla.');
@@ -38,7 +45,11 @@ class AtencionController extends Controller
         $this->auditoria->registrar($request->user(), $paciente->id, 'ver_atencion', "atencion:{$atencion->uuid}");
         $esAutor = $request->user()->profesional()?->id === $atencion->profesional_id;
 
-        return view('atenciones.show', compact('atencion', 'paciente', 'esAutor'));
+        $consentimientos = Consentimiento::with('plantilla', 'registradoPor')->where('atencion_id', $atencion->id)->orderBy('id')->get();
+        $recetas = Receta::with('items')->where('atencion_id', $atencion->id)->orderBy('id')->get();
+        $plantillas = PlantillaConsentimiento::where('activa', true)->orderBy('tipo')->orderBy('titulo')->get();
+
+        return view('atenciones.show', compact('atencion', 'paciente', 'esAutor', 'consentimientos', 'recetas', 'plantillas'));
     }
 
     public function edit(Request $request, Atencion $atencion)
@@ -98,5 +109,16 @@ class AtencionController extends Controller
     private function exigirAutor(Request $request, Atencion $atencion): void
     {
         abort_unless($request->user()->profesional()?->id === $atencion->profesional_id, 403, 'Solo el profesional que registró la atención puede editarla.');
+    }
+
+    /** Cita de origen, solo si es de este paciente, sigue en atención y aún no tiene atención. */
+    private function citaDelPaciente(?string $uuid, Paciente $paciente): ?Cita
+    {
+        if (! $uuid || ! \Illuminate\Support\Str::isUuid($uuid)) {
+            return null;
+        }
+
+        return Cita::where('uuid', $uuid)->where('paciente_id', $paciente->id)
+            ->where('estado', 'en_atencion')->whereDoesntHave('atencion')->first();
     }
 }

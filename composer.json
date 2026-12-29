@@ -10,6 +10,7 @@
     "license": "MIT",
     "require": {
         "php": "^8.3",
+        "bacon/bacon-qr-code": "^3.0",
         "laravel/framework": "^13.17",
         "laravel/tinker": "^3.0"
     },
@@ -31,6 +32,9 @@
         "classmap": [
             "database/seeders/catalogos",
             "database/seeders/demo"
+        ],
+        "files": [
+            "app/Support/helpers.php"
         ]
     },
     "autoload-dev": {

@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Agenda\Modelos\Cita;
+use App\Domain\Cobranza\Modelos\Pago;
+use App\Domain\Cobranza\Modelos\PlanTratamiento;
 use App\Domain\Auditoria\RegistrarAccesoClinico;
 use App\Domain\Pacientes\Acciones\RegistrarPaciente;
 use App\Domain\Pacientes\Modelos\Paciente;
@@ -52,6 +55,20 @@ class PacienteController extends Controller
             $atenciones = $historia->atenciones()->with(['profesional', 'corregidaPor'])->latest('creado_en')->get();
         }
 
-        return view('pacientes.show', compact('paciente', 'historia', 'puedeVerHistoria', 'atenciones'));
+        $usuario = $request->user();
+        $planes = collect();
+        $pagos = collect();
+        $deuda = 0.0;
+        if ($usuario->tienePermiso('ver_planes') && $historia) {
+            $planes = PlanTratamiento::with(['items', 'cuotas'])->where('historia_clinica_id', $historia->id)->latest('creado_en')->get();
+            $pagos = Pago::where('paciente_id', $paciente->id)->latest('recibido_en')->limit(5)->get();
+            $deuda = round($planes->sum(fn ($p) => $p->saldo()), 2);
+        }
+        $citas = $usuario->tienePermiso('ver_agenda')
+            ? Cita::with('profesional')->where('paciente_id', $paciente->id)->where('inicia_en', '>=', now()->startOfDay())
+                ->whereIn('estado', ['programada', 'confirmada', 'en_sala_espera', 'en_atencion'])->orderBy('inicia_en')->limit(5)->get()
+            : collect();
+
+        return view('pacientes.show', compact('paciente', 'historia', 'puedeVerHistoria', 'atenciones', 'planes', 'pagos', 'deuda', 'citas'));
     }
 }

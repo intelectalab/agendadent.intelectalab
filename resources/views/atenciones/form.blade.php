@@ -22,6 +22,7 @@
 
     <div class="tarjeta">
         <form class="ficha" method="post" action="{{ $atencion ? route('atenciones.update', $atencion) : route('atenciones.store', $paciente) }}" novalidate>
+            @if (! empty($cita))<input type="hidden" name="cita" value="{{ $cita->uuid }}">@endif
             @csrf
             @if ($atencion) @method('PUT') @endif
 

@@ -28,13 +28,14 @@ class AccesoController extends Controller
             return back()->withErrors(['correo' => 'Correo o contraseña incorrectos.'])->onlyInput('correo');
         }
 
-        // Pendiente: segundo factor obligatorio para roles clínicos y admin (convenciones §6).
         $request->session()->regenerate();
 
         /** @var Usuario $usuario */
         $usuario = Auth::user();
+        $usuario->forceFill(['ultimo_acceso_en' => now()])->saveQuietly();
 
-        return redirect()->intended($usuario->tienePermiso('ver_pacientes') ? '/pacientes' : '/auditoria');
+        // Si tiene segundo factor, el middleware de seguridad pide el código antes de seguir.
+        return redirect()->intended(route('inicio'));
     }
 
     public function salir(Request $request)
