@@ -135,6 +135,41 @@ class AgendaTest extends TestCase
         $this->assertSame(45, (int) $cita->inicia_en->diffInMinutes($cita->termina_en));
     }
 
+    public function test_mueve_una_cita_arrastrandola_y_conserva_su_duracion(): void
+    {
+        $cita = $this->en('20999999901', fn () => Cita::where('estado', 'programada')->first());
+        $duracion = (int) $cita->inicia_en->diffInMinutes($cita->termina_en);
+        $sillon2 = $this->en('20999999901', fn () => Sillon::orderBy('nombre')->get()[1]);
+
+        $this->comoUsuario('recepcion@sonrisa.demo')
+            ->patchJson("/agenda/citas/{$cita->uuid}/mover", ['sillon' => $sillon2->uuid, 'fecha' => $this->manana, 'hora' => '18:30'])
+            ->assertOk()->assertJsonFragment(['mensaje' => 'Cita de '.$this->en('20999999901', fn () => $cita->paciente->nombreCompleto()).' movida a las 18:30 en '.$sillon2->nombre.'.']);
+
+        $cita = $this->en('20999999901', fn () => $cita->fresh());
+        $this->assertSame('18:30', $cita->inicia_en->timezone('America/Lima')->format('H:i'));
+        $this->assertSame($sillon2->id, $cita->sillon_id);
+        $this->assertSame($duracion, (int) $cita->inicia_en->diffInMinutes($cita->termina_en));
+    }
+
+    public function test_no_mueve_una_cita_encima_de_otra(): void
+    {
+        $this->comoUsuario('recepcion@sonrisa.demo')->post('/agenda/citas', $this->datosCita('10:00', 60))->assertSessionHasNoErrors();
+        $cita = $this->en('20999999901', fn () => Cita::where('estado', 'programada')->where('inicia_en', '<', now()->addDay())->first());
+        $sillon = $this->en('20999999901', fn () => Sillon::orderBy('nombre')->first());
+
+        $this->patchJson("/agenda/citas/{$cita->uuid}/mover", ['sillon' => $sillon->uuid, 'fecha' => $this->manana, 'hora' => '10:30'])
+            ->assertStatus(422)->assertJsonStructure(['mensaje']);
+    }
+
+    public function test_no_se_mueven_citas_de_otra_clinica(): void
+    {
+        $cita = $this->en('20999999902', fn () => Cita::first());
+        $sillon = $this->en('20999999901', fn () => Sillon::first());
+        $this->comoUsuario('recepcion@sonrisa.demo')
+            ->patchJson("/agenda/citas/{$cita->uuid}/mover", ['sillon' => $sillon->uuid, 'fecha' => $this->manana, 'hora' => '09:00'])
+            ->assertNotFound();
+    }
+
     public function test_una_clinica_no_ve_ni_toca_citas_de_otra(): void
     {
         $cita = $this->en('20999999902', fn () => Cita::first());

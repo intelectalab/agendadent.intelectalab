@@ -32,6 +32,15 @@ class CitaRequest extends FormRequest
             'hora' => ['required', 'date_format:H:i'],
             'duracion' => ['required', 'integer', 'in:'.implode(',', config('agendadent.agenda.duraciones'))],
             'motivo' => ['nullable', 'max:255'],
+            // Cita de instalación de un trabajo de laboratorio: solo si ya llegó.
+            'orden' => ['nullable', 'uuid', function ($a, $v, $fallar) {
+                $orden = \App\Domain\Laboratorio\Modelos\OrdenLaboratorio::where('uuid', $v)->first();
+                if (! $orden) {
+                    $fallar('Selecciona una opción válida.');
+                } elseif (! in_array($orden->estado, ['recibida', 'probada'], true)) {
+                    $fallar('El trabajo de laboratorio aún no llegó: la cita de instalación se agenda cuando esté recibido.');
+                }
+            }],
         ];
     }
 
@@ -56,6 +65,7 @@ class CitaRequest extends FormRequest
             'inicia_en' => $inicio,
             'termina_en' => $inicio->copy()->addMinutes((int) $this->input('duracion')),
             'motivo' => $this->input('motivo'),
+            'orden_laboratorio_id' => $this->filled('orden') ? \App\Domain\Laboratorio\Modelos\OrdenLaboratorio::where('uuid', $this->input('orden'))->value('id') : null,
         ];
     }
 }

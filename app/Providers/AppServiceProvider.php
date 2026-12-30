@@ -22,6 +22,15 @@ class AppServiceProvider extends ServiceProvider
             $this->app->singleton(ConsultaReniec::class, ReniecSimulado::class);
             $this->app->singleton(FirmaDigital::class, FirmaSimulada::class);
         }
+
+        // WhatsApp: real solo si hay credenciales de Meta en el .env y no son pruebas.
+        $this->app->singleton(\App\Integrations\WhatsApp\MensajeriaWhatsApp::class, function () {
+            $config = config('agendadent.whatsapp');
+
+            return filled($config['token']) && filled($config['phone_number_id']) && ! $this->app->environment('testing')
+                ? new \App\Integrations\WhatsApp\WhatsAppCloud($config)
+                : new \App\Integrations\WhatsApp\WhatsAppSimulado;
+        });
     }
 
     public function boot(): void

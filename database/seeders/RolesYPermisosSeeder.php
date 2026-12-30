@@ -39,16 +39,28 @@ class RolesYPermisosSeeder extends Seeder
         'registrar_consentimiento' => 'Registrar consentimientos firmados',
         'emitir_receta' => 'Emitir receta',
         'gestionar_plantillas' => 'Administrar los textos de consentimiento',
+        'registrar_gastos' => 'Registrar gastos',
+        'ver_gastos' => 'Ver gastos y su comparación por periodo',
+        'gestionar_inventario' => 'Gestionar inventario',
+        'ver_dashboard' => 'Ver el dashboard gerencial',
+        'gestionar_controles' => 'Trabajar la lista de controles por vencer',
+        'gestionar_laboratorio' => 'Gestionar órdenes de laboratorio',
+        'gestionar_esterilizacion' => 'Registrar ciclos de esterilización y controles',
+        'ver_comisiones' => 'Ver comisiones, liquidaciones y margen',
+        'gestionar_campanias' => 'Armar y enviar campañas de reactivación',
+        'gestionar_formularios' => 'Administrar formularios de admisión',
+        'gestionar_campos' => 'Administrar campos propios de la clínica',
+        'importar_pacientes' => 'Importar pacientes desde Excel',
     ];
 
     public const ROLES = [
-        'admin' => ['Administrador', ['gestionar_plantillas', 'ver_planes', 'aceptar_plan', 'registrar_pagos', 'abrir_cerrar_caja', 'ver_cierres_caja', 'gestionar_servicios', 'ver_reportes', 'gestionar_usuarios', 'ver_agenda', 'gestionar_citas', 'marcar_llegada', 'ver_pacientes', 'registrar_paciente', 'ver_auditoria_accesos']],
-        'odontologo_titular' => ['Odontólogo titular', ['registrar_consentimiento', 'emitir_receta', 'gestionar_plantillas', 'ver_planes', 'crear_plan', 'aceptar_plan', 'ver_cierres_caja', 'gestionar_servicios', 'ver_reportes', 'ver_agenda', 'gestionar_citas', 'marcar_llegada', 'ver_pacientes', 'registrar_paciente', 'ver_historia_clinica', 'registrar_atencion', 'firmar_acto_clinico']],
+        'admin' => ['Administrador', ['gestionar_laboratorio', 'gestionar_esterilizacion', 'ver_comisiones', 'gestionar_campanias', 'gestionar_formularios', 'gestionar_campos', 'importar_pacientes', 'registrar_gastos', 'ver_gastos', 'gestionar_inventario', 'ver_dashboard', 'gestionar_controles', 'gestionar_plantillas', 'ver_planes', 'aceptar_plan', 'registrar_pagos', 'abrir_cerrar_caja', 'ver_cierres_caja', 'gestionar_servicios', 'ver_reportes', 'gestionar_usuarios', 'ver_agenda', 'gestionar_citas', 'marcar_llegada', 'ver_pacientes', 'registrar_paciente', 'ver_auditoria_accesos']],
+        'odontologo_titular' => ['Odontólogo titular', ['gestionar_laboratorio', 'gestionar_esterilizacion', 'ver_comisiones', 'gestionar_campanias', 'gestionar_formularios', 'registrar_gastos', 'ver_gastos', 'ver_dashboard', 'gestionar_controles', 'registrar_consentimiento', 'emitir_receta', 'gestionar_plantillas', 'ver_planes', 'crear_plan', 'aceptar_plan', 'ver_cierres_caja', 'gestionar_servicios', 'ver_reportes', 'ver_agenda', 'gestionar_citas', 'marcar_llegada', 'ver_pacientes', 'registrar_paciente', 'ver_historia_clinica', 'registrar_atencion', 'firmar_acto_clinico']],
         // Pendiente: la matriz limita al asociado a "sus pacientes"; falta definir la asignación.
-        'odontologo_asociado' => ['Odontólogo asociado', ['registrar_consentimiento', 'emitir_receta', 'ver_planes', 'crear_plan', 'ver_agenda', 'gestionar_citas', 'marcar_llegada', 'ver_pacientes', 'ver_historia_clinica', 'registrar_atencion', 'firmar_acto_clinico']],
-        'asistente' => ['Asistente', ['registrar_consentimiento', 'ver_agenda', 'gestionar_citas', 'marcar_llegada', 'ver_pacientes', 'registrar_paciente', 'ver_historia_clinica']],
-        'recepcion' => ['Recepción / caja', ['ver_planes', 'crear_plan', 'aceptar_plan', 'registrar_pagos', 'abrir_cerrar_caja', 'ver_cierres_caja', 'ver_agenda', 'gestionar_citas', 'marcar_llegada', 'ver_pacientes', 'registrar_paciente']],
-        'contador' => ['Contador', ['ver_cierres_caja', 'ver_reportes']],
+        'odontologo_asociado' => ['Odontólogo asociado', ['gestionar_laboratorio', 'registrar_consentimiento', 'emitir_receta', 'ver_planes', 'crear_plan', 'ver_agenda', 'gestionar_citas', 'marcar_llegada', 'ver_pacientes', 'ver_historia_clinica', 'registrar_atencion', 'firmar_acto_clinico']],
+        'asistente' => ['Asistente', ['gestionar_esterilizacion', 'gestionar_inventario', 'registrar_consentimiento', 'ver_agenda', 'gestionar_citas', 'marcar_llegada', 'ver_pacientes', 'registrar_paciente', 'ver_historia_clinica']],
+        'recepcion' => ['Recepción / caja', ['gestionar_laboratorio', 'gestionar_campanias', 'registrar_gastos', 'gestionar_controles', 'ver_planes', 'crear_plan', 'aceptar_plan', 'registrar_pagos', 'abrir_cerrar_caja', 'ver_cierres_caja', 'ver_agenda', 'gestionar_citas', 'marcar_llegada', 'ver_pacientes', 'registrar_paciente']],
+        'contador' => ['Contador', ['ver_comisiones', 'ver_gastos', 'ver_cierres_caja', 'ver_reportes']],
     ];
 
     public function run(): void

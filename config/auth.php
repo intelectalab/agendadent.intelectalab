@@ -42,6 +42,11 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+        // Portal del paciente: otro dominio de autenticación (CLAUDE.md 2.10).
+        'paciente' => [
+            'driver' => 'session',
+            'provider' => 'pacientes',
+        ],
     ],
 
     /*
@@ -65,6 +70,10 @@ return [
         'users' => [
             'driver' => 'eloquent',
             'model' => env('AUTH_MODEL', Usuario::class),
+        ],
+        'pacientes' => [
+            'driver' => 'eloquent',
+            'model' => App\Domain\Portal\Modelos\UsuarioPaciente::class,
         ],
 
         // 'users' => [

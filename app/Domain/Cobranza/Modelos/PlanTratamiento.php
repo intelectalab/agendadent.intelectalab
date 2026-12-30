@@ -15,7 +15,7 @@ class PlanTratamiento extends ModeloDeEmpresa
 
     protected $table = 'plan_tratamiento';
 
-    protected $casts = ['vigente_hasta' => 'date', 'aceptado_en' => 'datetime', 'monto_total' => 'decimal:2'];
+    protected $casts = ['descartada_en' => 'datetime', 'vigente_hasta' => 'date', 'aceptado_en' => 'datetime', 'monto_total' => 'decimal:2'];
 
     public const ESTADOS = [
         'borrador' => 'Borrador',
@@ -25,6 +25,7 @@ class PlanTratamiento extends ModeloDeEmpresa
         'rechazado' => 'Rechazado',
         'ejecutado' => 'Ejecutado',
         'anulado' => 'Anulado',
+        'descartada' => 'Descartada',
     ];
 
     public const ACEPTADOS = ['aceptado_total', 'aceptado_parcial', 'ejecutado'];
@@ -57,6 +58,61 @@ class PlanTratamiento extends ModeloDeEmpresa
     public function cuotas(): HasMany
     {
         return $this->hasMany(Cuota::class)->orderBy('numero');
+    }
+
+    /** Las alternativas hermanas del mismo grupo (incluida esta). */
+    public function alternativas()
+    {
+        if (! $this->grupo_alternativas_id) {
+            return collect([$this]);
+        }
+
+        return self::where('grupo_alternativas_id', $this->grupo_alternativas_id)->with('items.servicio')->orderBy('id')->get();
+    }
+
+    /** Sesiones previstas: las indicadas en cada ítem o, si no se indicaron, su cantidad. */
+    public function sesionesPrevistas(): int
+    {
+        return (int) $this->items->whereNotIn('estado', ['rechazado', 'anulado'])->sum(fn ($i) => $i->sesiones_previstas ?? $i->cantidad);
+    }
+
+    /** Avance clínico: monto de lo ejecutado sobre el monto aceptado. Derivado (2.7). */
+    public function avanceClinico(): ?float
+    {
+        $total = (float) $this->monto_total;
+        if (! $this->estaAceptado() || $total <= 0) {
+            return null;
+        }
+
+        return round(100 * $this->items->where('estado', 'ejecutado')->sum(fn ($i) => $i->subtotal()) / $total, 1);
+    }
+
+    /** Avance financiero: pagado aplicado sobre el monto aceptado. Derivado (2.7). */
+    public function avanceFinanciero(): ?float
+    {
+        $total = (float) $this->monto_total;
+        if (! $this->estaAceptado() || $total <= 0) {
+            return null;
+        }
+
+        return round(100 * $this->pagado() / $total, 1);
+    }
+
+    /** Tratamiento entregado y no cobrado por encima del umbral de la empresa. Advierte, no bloquea. */
+    public function adelantoClinico(): ?float
+    {
+        $clinico = $this->avanceClinico();
+        $financiero = $this->avanceFinanciero();
+        if ($clinico === null) {
+            return null;
+        }
+        $umbral = \App\Domain\Empresa\Modelos\Empresa::whereKey($this->empresa_id)->value('umbral_avance_sin_pago_pct')
+            ?? config('agendadent.umbral_avance_clinico_vs_financiero_pct');
+        if ($umbral === null) {
+            return null;
+        }
+
+        return $clinico - $financiero > (float) $umbral ? round($clinico - $financiero, 1) : null;
     }
 
     public function esEditable(): bool

@@ -21,6 +21,7 @@ class AtencionRequest extends FormRequest
             'anamnesis' => ['nullable', 'max:10000'],
             'examen' => ['nullable', 'max:10000'],
             'plan_terapeutico' => ['nullable', 'max:10000'],
+            'servicio' => ['nullable', 'uuid'],
         ];
     }
 

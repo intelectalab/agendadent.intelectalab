@@ -49,6 +49,16 @@ class Atencion extends ModeloDeEmpresa
         return $this->belongsTo(Profesional::class);
     }
 
+    public function servicio(): BelongsTo
+    {
+        return $this->belongsTo(\App\Domain\Catalogos\Modelos\Servicio::class);
+    }
+
+    public function control()
+    {
+        return $this->hasOne(\App\Domain\Controles\Modelos\ControlProgramado::class, 'atencion_origen_id');
+    }
+
     public function corrigeA(): BelongsTo
     {
         return $this->belongsTo(self::class, 'corrige_atencion_id');

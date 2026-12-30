@@ -83,6 +83,7 @@ class UsuarioController extends Controller
             'profesional.apellidos' => [Rule::requiredIf($nuevoProfesional), 'nullable', 'max:120'],
             'profesional.numero_colegiatura' => [Rule::requiredIf($esOdontologo), 'nullable', 'max:20'],
             'profesional.especialidad' => ['nullable', 'max:120'],
+            'licencia' => ['nullable', 'in:completa,temporal'],
         ], [
             'correo.unique' => 'Ese correo ya está registrado.',
             'roles.required' => 'Asigna al menos un rol.',
@@ -96,6 +97,7 @@ class UsuarioController extends Controller
             'roles' => array_map('intval', $datos['roles']),
             'activo' => $usuario ? $request->boolean('activo') : true,
             'profesional' => $esOdontologo ? ($datos['profesional'] ?? []) : null,
+            'licencia' => $datos['licencia'] ?? 'completa',
         ];
     }
 

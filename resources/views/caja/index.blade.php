@@ -33,24 +33,46 @@
                 <div class="cifra"><span>{{ $medios[$medio] }}{{ $medio === 'efectivo' ? ' esperado' : '' }}</span><strong>{{ soles($monto) }}</strong></div>
             @endforeach
             <div class="cifra"><span>Pagos</span><strong>{{ $sesion->pagos->count() }}</strong></div>
+            @if ($sesion->gastos->where('estado', '!=', 'anulado')->isNotEmpty())
+                <div class="cifra deuda"><span>Gastos pagados de caja</span><strong>{{ soles($sesion->egresosEfectivo()) }}</strong></div>
+            @endif
         </div>
 
         <div class="rejilla ancha-derecha">
             <div class="tarjeta">
-                <div class="titulo-tarjeta"><h2>Movimientos de la sesión</h2></div>
-                @if ($sesion->pagos->isEmpty())
-                    <div class="vacio">Aún no hay pagos en esta sesión.</div>
+                <div class="titulo-tarjeta"><h2>Movimientos de la sesión</h2>
+                    @if (auth()->user()->tienePermiso('registrar_gastos'))
+                        <a class="boton sec chico derecha" href="{{ route('gastos.create') }}">Registrar gasto</a>
+                    @endif
+                </div>
+                @php
+                    $movs = $sesion->pagos->map(fn ($p) => ['t' => $p->recibido_en, 'p' => $p])
+                        ->concat($sesion->gastos->map(fn ($g) => ['t' => $g->creado_en, 'g' => $g]))->sortBy('t');
+                @endphp
+                @if ($movs->isEmpty())
+                    <div class="vacio">Aún no hay movimientos en esta sesión.</div>
                 @else
                     <table>
-                        <thead><tr><th>Hora</th><th>Paciente</th><th>Medio</th><th class="num">Monto</th></tr></thead>
+                        <thead><tr><th>Hora</th><th>Detalle</th><th>Medio</th><th class="num">Monto</th></tr></thead>
                         <tbody>
-                        @foreach ($sesion->pagos as $p)
-                            <tr class="enlace" onclick="location.href='{{ route('pagos.show', $p) }}'">
-                                <td class="mono">{{ hora_local($p->recibido_en, 'H:i') }}</td>
-                                <td><a class="fila" href="{{ route('pagos.show', $p) }}">{{ $p->paciente->nombreCompleto() }}</a></td>
-                                <td>{{ $medios[$p->medio] }}</td>
-                                <td class="num mono">{{ soles($p->monto) }}</td>
-                            </tr>
+                        @foreach ($movs as $m)
+                            @if (isset($m['p']))
+                                @php $p = $m['p']; @endphp
+                                <tr class="enlace" onclick="location.href='{{ route('pagos.show', $p) }}'">
+                                    <td class="mono">{{ hora_local($p->recibido_en, 'H:i') }}</td>
+                                    <td><a class="fila" href="{{ route('pagos.show', $p) }}">{{ $p->paciente->nombreCompleto() }}</a></td>
+                                    <td>{{ $medios[$p->medio] }}</td>
+                                    <td class="num mono">{{ soles($p->monto) }}</td>
+                                </tr>
+                            @else
+                                @php $g = $m['g']; @endphp
+                                <tr @class(['egreso', 'anulado' => $g->estado === 'anulado'])>
+                                    <td class="mono">{{ hora_local($g->creado_en, 'H:i') }}</td>
+                                    <td><strong>Gasto · {{ $g->proveedor_nombre }}</strong><span class="sub bloque">{{ $g->categoria->nombre }}{{ $g->estado === 'anulado' ? ' · anulado' : '' }}</span></td>
+                                    <td>Efectivo</td>
+                                    <td class="num mono">− {{ soles($g->total) }}</td>
+                                </tr>
+                            @endif
                         @endforeach
                         </tbody>
                     </table>

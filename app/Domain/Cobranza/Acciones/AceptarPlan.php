@@ -56,6 +56,13 @@ class AceptarPlan
                 }
             }
 
+            // Las alternativas hermanas quedan descartadas, no borradas: lo ofrecido es parte del expediente.
+            if ($plan->grupo_alternativas_id) {
+                PlanTratamiento::where('grupo_alternativas_id', $plan->grupo_alternativas_id)
+                    ->whereKeyNot($plan->id)->whereIn('estado', ['borrador', 'presentado'])
+                    ->update(['estado' => 'descartada', 'descartada_en' => now(), 'descartada_por_id' => auth()->id()]);
+            }
+
             return $plan->refresh();
         });
     }

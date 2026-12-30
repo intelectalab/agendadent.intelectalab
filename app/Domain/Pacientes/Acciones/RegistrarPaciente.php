@@ -18,10 +18,11 @@ class RegistrarPaciente
     public function __construct(private ConsultaReniec $reniec) {}
 
     /** @param array<string,mixed> $datos */
-    public function ejecutar(array $datos): Paciente
+    public function ejecutar(array $datos, bool $consultarReniec = true): Paciente
     {
         $validadoEn = null;
-        if ($datos['tipo_documento'] === 'DNI' && ! empty($datos['numero_documento'])) {
+        // En una importación masiva no se consulta RENIEC fila por fila: queda pendiente de validar.
+        if ($consultarReniec && $datos['tipo_documento'] === 'DNI' && ! empty($datos['numero_documento'])) {
             $validadoEn = $this->reniec->consultarDni($datos['numero_documento']) !== null ? now() : null;
             // Pendiente: encolar reintento cuando RENIEC no responde.
         }

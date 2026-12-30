@@ -86,6 +86,16 @@
                 <label for="p-esp">Especialidad <span class="opcional">opcional</span></label>
                 <input id="p-esp" name="profesional[especialidad]" maxlength="120" value="{{ old('profesional.especialidad', $profesional?->especialidad) }}">
             </div>
+            <div @class(['campo', 'bloque-profesional', 'invalido' => $errors->has('tipo_licencia')])>
+                <label for="licencia">Licencia</label>
+                @php $licActual = $usuario->licencia_pendiente ?? $usuario->tipo_licencia; @endphp
+                <select id="licencia" name="licencia">
+                    <option value="completa" @selected(old('licencia', $licActual) !== 'temporal')>Completa · sin tope de uso</option>
+                    <option value="temporal" @selected(old('licencia', $licActual) === 'temporal')>Temporal · cuota mensual (asociado que viene algunos días)</option>
+                </select>
+                <div class="ayuda-campo">La licencia cambia cuánto puede hacer en el mes, no lo que puede hacer.{{ $usuario->licencia_pendiente ? ' Pasa a temporal desde '.$usuario->licencia_pendiente_desde.'.' : '' }}</div>
+                @error('tipo_licencia')<div class="error">{{ $message }}</div>@enderror
+            </div>
 
             @if ($usuario->exists)
                 <div class="seccion">Estado</div>

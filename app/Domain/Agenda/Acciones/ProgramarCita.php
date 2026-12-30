@@ -20,7 +20,16 @@ class ProgramarCita
         $sillon = Sillon::findOrFail($datos['sillon_id']);
         $this->verificarCruces($sillon->id, (int) $datos['profesional_id'], $datos['inicia_en'], $datos['termina_en']);
 
-        return $this->guardando(fn () => Cita::create([
+        return \Illuminate\Support\Facades\DB::transaction(fn () => $this->crearConCuota($sillon, $datos, $usuario));
+    }
+
+    private function crearConCuota(Sillon $sillon, array $datos, Usuario $usuario): Cita
+    {
+        // La cuota es la del profesional de la cita, si tiene licencia temporal (2.18).
+        $profesional = \App\Domain\HistoriaClinica\Modelos\Profesional::find($datos['profesional_id']);
+        app(\App\Domain\Acceso\Acciones\ControlarCuota::class)->consumir($profesional?->usuario_id ? Usuario::find($profesional->usuario_id) : null, 'citas');
+
+        return $this->guardando(fn () => tap(Cita::create([
             'sede_id' => $sillon->sede_id,
             'sillon_id' => $sillon->id,
             'profesional_id' => $datos['profesional_id'],
@@ -28,9 +37,10 @@ class ProgramarCita
             'inicia_en' => $datos['inicia_en'],
             'termina_en' => $datos['termina_en'],
             'motivo' => $datos['motivo'] ?? null,
+            'orden_laboratorio_id' => $datos['orden_laboratorio_id'] ?? null,
             'estado' => 'programada',
             'creada_por_id' => $usuario->id,
-        ]));
+        ]), fn ($cita) => app(\App\Domain\Controles\Acciones\GestionarControles::class)->alAgendar($cita)));
     }
 
     public function reprogramar(Cita $cita, array $datos): Cita
@@ -74,6 +84,9 @@ class ProgramarCita
         try {
             return $accion();
         } catch (QueryException $e) {
+            if (str_contains($e->getMessage(), 'ORDEN_NO_RECIBIDA')) {
+                throw ValidationException::withMessages(['orden' => 'El trabajo de laboratorio aún no llegó.']);
+            }
             if (str_contains($e->getMessage(), 'sin_cruce')) {
                 throw ValidationException::withMessages(['inicia_en' => 'Ese horario acaba de ocuparse. Elige otro.']);
             }

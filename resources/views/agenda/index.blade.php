@@ -40,7 +40,7 @@
             @if ($sillones->isEmpty())
                 <div class="vacio">Esta sede no tiene sillones activos. El administrador puede crearlos en Configuración.</div>
             @else
-                <div class="cal" style="--columnas: {{ $sillones->count() }}" @if ($fecha->isSameDay(now($zona))) data-agenda-hoy data-inicio="{{ $inicio }}" data-fin="{{ $fin }}" data-px-min="{{ $pxMin }}" @endif>
+                <div class="cal" style="--columnas: {{ $sillones->count() }}" @if ($fecha->isSameDay(now($zona))) data-agenda-hoy @endif data-inicio="{{ $inicio }}" data-fin="{{ $fin }}" data-px-min="{{ $pxMin }}" data-paso="{{ $paso }}" data-fecha="{{ $fecha->format('Y-m-d') }}">
                     <div class="cal-cab"></div>
                     @foreach ($sillones as $sillon)<div class="cal-cab">{{ $sillon->nombre }}</div>@endforeach
 
@@ -50,7 +50,7 @@
                         @endfor
                     </div>
                     @foreach ($sillones as $sillon)
-                        <div class="cal-col" style="height: {{ ($fin - $inicio) * 60 * $pxMin }}px">
+                        <div class="cal-col" data-sillon="{{ $sillon->uuid }}" style="height: {{ ($fin - $inicio) * 60 * $pxMin }}px">
                             @if ($puedeGestionar)
                                 @for ($m = 0; $m < ($fin - $inicio) * 60; $m += $paso)
                                     @php $hora = sprintf('%02d:%02d', $inicio + intdiv($m, 60), $m % 60); @endphp
@@ -63,7 +63,7 @@
                                     $minDesde = ($ini->hour - $inicio) * 60 + $ini->minute;
                                     $dur = $cita->inicia_en->diffInMinutes($cita->termina_en);
                                 @endphp
-                                <a @class(["cita", "estado-".$cita->estado, "corta" => $dur < 45]) href="{{ route('agenda.citas.show', $cita) }}" style="top: {{ max(0, $minDesde) * $pxMin }}px; height: {{ max(22, $dur * $pxMin - 3) }}px">
+                                <a @class(["cita", "estado-".$cita->estado, "corta" => $dur < 45, "movible" => $puedeGestionar && $cita->esEditable()]) href="{{ route('agenda.citas.show', $cita) }}" @if ($puedeGestionar && $cita->esEditable()) data-mover="{{ route('agenda.citas.mover', $cita) }}" data-duracion="{{ $dur }}" @endif style="top: {{ max(0, $minDesde) * $pxMin }}px; height: {{ max(22, $dur * $pxMin - 3) }}px">
                                     <strong>{{ $ini->format('H:i') }} · {{ $cita->paciente->nombreCompleto() }}</strong>
                                     <span>{{ $cita->profesional->nombreCompleto() }}{{ $cita->motivo ? ' · '.$cita->motivo : '' }}</span>
                                     <em>{{ \App\Domain\Agenda\Modelos\Cita::ESTADOS[$cita->estado] }}</em>
@@ -87,6 +87,25 @@
                     <div class="vacio chico">Nadie esperando.</div>
                 @endforelse
             </div>
+            @if ($huecos->isNotEmpty() || $enEspera->isNotEmpty())
+                <div class="tarjeta" style="margin-top:16px">
+                    <div class="titulo-tarjeta"><h2>Lista de espera</h2><a class="derecha sub" href="{{ route('lista-espera.index') }}">Ver todo</a></div>
+                    @foreach ($huecos as $h)
+                        <div class="hueco-libre">
+                            <span class="sub">Se liberó {{ $h['cita']->inicia_en->timezone($zona)->format('H:i') }}–{{ $h['cita']->termina_en->timezone($zona)->format('H:i') }} · {{ $h['cita']->sillon->nombre ?? '' }}</span>
+                            @foreach ($h['candidatos'] as $e)
+                                <a class="fila espera" href="{{ route('agenda.citas.create', ['paciente' => $e->paciente->uuid, 'sillon' => $h['cita']->sillon->uuid ?? null, 'fecha' => $fecha->format('Y-m-d'), 'hora' => $h['cita']->inicia_en->timezone($zona)->format('H:i'), 'motivo' => $e->servicio?->nombre]) }}">
+                                    <strong>{{ $e->paciente->nombreCompleto() }}@if ($e->prioridad === 'alta') <span class="etiqueta naranja">Prioridad</span>@endif</strong>
+                                    <span>{{ $e->paciente->telefono ?? 'Sin teléfono' }}{{ $e->servicio ? ' · '.$e->servicio->nombre : '' }} · Agendar aquí</span>
+                                </a>
+                            @endforeach
+                        </div>
+                    @endforeach
+                    @if ($huecos->isEmpty())
+                        <div class="vacio chico">{{ $enEspera->count() }} {{ $enEspera->count() === 1 ? 'paciente puede' : 'pacientes pueden' }} venir este día si se libera un espacio.</div>
+                    @endif
+                </div>
+            @endif
             @if ($canceladas->isNotEmpty())
                 <div class="tarjeta" style="margin-top:16px">
                     <div class="titulo-tarjeta"><h2>Canceladas</h2><span class="etiqueta gris derecha">{{ $canceladas->count() }}</span></div>
@@ -103,6 +122,9 @@
                     <span><i class="estado-{{ $e }}"></i>{{ \App\Domain\Agenda\Modelos\Cita::ESTADOS[$e] }}</span>
                 @endforeach
             </div>
+            @if ($puedeGestionar)
+                <p class="leyenda-arrastre">Arrastra una cita programada o confirmada para cambiarla de hora o de sillón.</p>
+            @endif
         </aside>
     </div>
 @endsection

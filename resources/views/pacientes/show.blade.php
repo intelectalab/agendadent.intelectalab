@@ -13,6 +13,9 @@
             @if (auth()->user()->tienePermiso('gestionar_citas'))
                 <a class="boton sec" href="{{ route('agenda.citas.create', ['paciente' => $paciente->uuid]) }}">Agendar cita</a>
             @endif
+            @if (auth()->user()->tienePermiso('gestionar_laboratorio'))
+                <a class="boton sec" href="{{ route('laboratorio.create', ['paciente' => $paciente->uuid]) }}">Orden de laboratorio</a>
+            @endif
             @if (auth()->user()->tienePermiso('registrar_pagos') && $deuda > 0)
                 <a class="boton" href="{{ route('pagos.create', $paciente) }}">Registrar pago</a>
             @endif
@@ -42,6 +45,66 @@
                 <dt>Historia abierta</dt>
                 <dd>{{ $historia?->abierta_en?->format('d/m/Y') }}</dd>
             </dl>
+        </div>
+        @php
+            $cuentaPortal = \App\Domain\Portal\Modelos\UsuarioPaciente::where('paciente_id', $paciente->id)->first();
+            $respuestasForm = \App\Domain\Formularios\Modelos\FormularioRespuesta::with('formulario')->where('paciente_id', $paciente->id)->latest('completado_en')->get();
+            $formulariosVigentes = \App\Domain\Formularios\Modelos\FormularioAdmision::where('activo', true)->orderBy('nombre')->get();
+        @endphp
+        <div class="tarjeta">
+            <div class="titulo-tarjeta"><h2>Formularios y portal</h2></div>
+            @foreach ($respuestasForm as $r)
+                <a class="asunto enlace-bloque" href="{{ route('formularios.respuesta', $r) }}"><div><strong>{{ $r->formulario->nombre }}</strong> <span class="sub bloque">v{{ $r->version_formulario }} · {{ $r->completado_en->timezone(config('agendadent.zona_horaria'))->format('d/m/Y') }} · {{ $r->origen === 'portal' ? 'portal' : 'en clínica' }}</span></div>
+                    <div>@if ($r->tiene_alertas)<span class="etiqueta roja">Revisar</span>@endif <span class="etiqueta {{ $r->revisado_por_id ? 'firmada' : 'gris' }}">{{ $r->revisado_por_id ? 'Revisado' : 'Sin revisar' }}</span></div></a>
+            @endforeach
+            @if (auth()->user()->tienePermiso('registrar_paciente'))
+                <div class="datos" style="padding-top:12px">
+                    @foreach ($formulariosVigentes as $f)<a class="boton sec chico" href="{{ route('formularios.llenar', [$paciente, $f]) }}">Llenar {{ $f->nombre }}</a> @endforeach
+                    <p class="sub" style="margin:12px 0 6px">Portal: @if (! $cuentaPortal) sin acceso @elseif (! $cuentaPortal->activo) desactivado @elseif ($cuentaPortal->clave_hash) activo · {{ $cuentaPortal->correo }}{{ $cuentaPortal->ultimo_acceso_en ? ' · último ingreso '.$cuentaPortal->ultimo_acceso_en->timezone(config('agendadent.zona_horaria'))->format('d/m/Y') : '' }} @else invitación enviada a {{ $cuentaPortal->correo }} @endif</p>
+                    @if (session('enlacePortal'))<p class="sub">Enlace de activación (puedes enviarlo por WhatsApp): <code style="word-break:break-all">{{ session('enlacePortal') }}</code></p>@endif
+                    <form method="post" action="{{ route('acceso-portal.invitar', $paciente) }}" class="fila-form" style="padding:0;border:0">
+                        @csrf
+                        <div class="campo" style="flex:1"><input type="email" name="correo" value="{{ old('correo', $cuentaPortal?->correo ?? $paciente->correo) }}" placeholder="correo del paciente" required>@error('correo')<div class="error">{{ $message }}</div>@enderror</div>
+                        <button class="boton sec chico">{{ $cuentaPortal ? 'Reenviar enlace' : 'Invitar al portal' }}</button>
+                    </form>
+                    @if ($cuentaPortal?->activo)<form method="post" action="{{ route('acceso-portal.revocar', $paciente) }}">@csrf<button class="enlace-peligro">Quitar acceso al portal</button></form>@endif
+                </div>
+            @endif
+        </div>
+        @include('partes.campos-propios', ['ambito' => 'paciente', 'entidad' => $paciente, 'bloqueado' => false, 'permiso' => 'registrar_paciente'])
+        @php $conveniosActivos = \App\Domain\Convenios\Modelos\Convenio::where('activo', true)->orderBy('nombre')->get(); @endphp
+        @if ($paciente->convenio_id || ($conveniosActivos->isNotEmpty() && auth()->user()->tienePermiso('registrar_paciente')))
+            <div class="tarjeta">
+                <div class="titulo-tarjeta"><h2>Convenio</h2></div>
+                @if (auth()->user()->tienePermiso('registrar_paciente'))
+                    <form method="post" action="{{ route('pacientes.convenio', $paciente) }}" class="datos preferencias">
+                        @csrf
+                        <select name="convenio" aria-label="Convenio">
+                            <option value="">Particular</option>
+                            @foreach ($conveniosActivos as $c)<option value="{{ $c->uuid }}" @selected($paciente->convenio_id === $c->id)>{{ $c->nombre }}</option>@endforeach
+                        </select>
+                        <p class="sub">Define la lista de precios de sus planes nuevos. Los planes ya aceptados no cambian.</p>
+                        <button class="boton sec chico">Guardar</button>
+                    </form>
+                @else
+                    <p class="datos">{{ $paciente->convenio?->nombre ?? 'Particular' }}</p>
+                @endif
+            </div>
+        @endif
+        @php $pref = \App\Domain\Controles\Modelos\PreferenciaContacto::where('paciente_id', $paciente->id)->first(); @endphp
+        <div class="tarjeta">
+            <div class="titulo-tarjeta"><h2>Mensajes que acepta</h2></div>
+            @if (auth()->user()->tienePermiso('registrar_paciente'))
+                <form method="post" action="{{ route('pacientes.preferencias', $paciente) }}" class="datos preferencias">
+                    @csrf
+                    <label class="casilla"><input type="checkbox" name="acepta_recordatorios" value="1" @checked($pref?->acepta_recordatorios ?? true)> Recordatorios de citas y controles</label>
+                    <label class="casilla"><input type="checkbox" name="acepta_campanias" value="1" @checked($pref?->acepta_campanias && ! $pref?->revocado_en)> Campañas y promociones</label>
+                    <p class="sub">Solo marca campañas si el paciente lo autorizó (Ley 29733).{{ $pref?->revocado_en ? ' Retiró su autorización el '.$pref->revocado_en->timezone(config('agendadent.zona_horaria'))->format('d/m/Y').'.' : '' }}</p>
+                    <button class="boton sec chico">Guardar</button>
+                </form>
+            @else
+                <p class="datos">{{ ($pref?->acepta_recordatorios ?? true) ? 'Recibe recordatorios' : 'No recibe recordatorios' }} · {{ $pref?->acepta_campanias && ! $pref?->revocado_en ? 'acepta campañas' : 'no acepta campañas' }}</p>
+            @endif
         </div>
         @if (auth()->user()->tienePermiso('ver_planes'))
             <div class="tarjeta">

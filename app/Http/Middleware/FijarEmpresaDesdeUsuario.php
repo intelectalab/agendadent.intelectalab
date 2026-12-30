@@ -15,10 +15,10 @@ class FijarEmpresaDesdeUsuario
 {
     public function handle(Request $request, Closure $next)
     {
-        $usuario = $request->user();
+        $usuario = $request->user('web');
 
         if ($usuario === null || ! $usuario->activo || $usuario->empresa?->estado !== 'activa') {
-            auth()->logout();
+            auth('web')->logout();
 
             return redirect()->route('login')->withErrors(['correo' => 'Tu acceso no está activo.']);
         }

@@ -6,9 +6,14 @@
             <h1>Pacientes</h1>
             <div class="sub">{{ auth()->user()->empresa->nombre_comercial ?? auth()->user()->empresa->razon_social }} · {{ $pacientes->count() }} {{ $pacientes->count() === 1 ? 'paciente' : 'pacientes' }}{{ $buscar !== '' ? ' encontrados' : '' }}</div>
         </div>
-        @if (auth()->user()->tienePermiso('registrar_paciente'))
-            <a href="{{ route('pacientes.create') }}" class="boton derecha">Registrar paciente</a>
-        @endif
+        <div class="derecha acciones-encabezado">
+            @if (auth()->user()->tienePermiso('importar_pacientes'))
+                <a href="{{ route('pacientes.importar') }}" class="boton sec">Importar desde Excel</a>
+            @endif
+            @if (auth()->user()->tienePermiso('registrar_paciente'))
+                <a href="{{ route('pacientes.create') }}" class="boton">Registrar paciente</a>
+            @endif
+        </div>
     </div>
 
     <div class="tarjeta">

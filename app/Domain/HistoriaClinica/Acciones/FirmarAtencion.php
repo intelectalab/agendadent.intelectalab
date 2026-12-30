@@ -53,6 +53,15 @@ class FirmarAtencion
 
             HistoriaClinica::whereKey($atencion->historia_clinica_id)->update(['ultima_atencion_en' => now()]);
 
+            // El odontograma de la atención forma parte del acto: se firma con ella.
+            $odontograma = \App\Domain\Odontograma\Modelos\Odontograma::where('atencion_id', $atencion->id)->whereNull('firmado_en')->first();
+            if ($odontograma) {
+                app(\App\Domain\Odontograma\Acciones\GestionarOdontograma::class)->firmar($odontograma);
+            }
+
+            // El próximo control nace aquí, según la regla del procedimiento principal.
+            app(\App\Domain\Controles\Acciones\GestionarControles::class)->alFirmar($atencion->refresh());
+
             return $atencion;
         });
     }

@@ -48,6 +48,17 @@ class SesionCaja extends ModeloDeEmpresa
         return $this->hasMany(Pago::class)->orderBy('recibido_en');
     }
 
+    public function gastos(): HasMany
+    {
+        return $this->hasMany(\App\Domain\Gastos\Modelos\Gasto::class)->orderBy('creado_en');
+    }
+
+    /** Efectivo que salió de la caja para pagar gastos (los anulados no cuentan). */
+    public function egresosEfectivo(): float
+    {
+        return round((float) $this->gastos()->reorder()->where('estado', '!=', 'anulado')->sum('total'), 2);
+    }
+
     public function arqueos(): HasMany
     {
         return $this->hasMany(ArqueoCaja::class);
@@ -59,7 +70,7 @@ class SesionCaja extends ModeloDeEmpresa
     }
 
     /**
-     * Lo que el sistema espera por medio de pago: apertura más efectivo recibido,
+     * Lo que el sistema espera por medio de pago: apertura más efectivo recibido menos gastos pagados desde la caja,
      * y lo recibido en cada otro medio. Derivado de los pagos, nunca capturado.
      *
      * @return array<string, float>
@@ -67,7 +78,7 @@ class SesionCaja extends ModeloDeEmpresa
     public function montosSistema(): array
     {
         $porMedio = $this->pagos()->reorder()->selectRaw('medio, SUM(monto) AS total')->groupBy('medio')->pluck('total', 'medio');
-        $montos = ['efectivo' => round((float) $this->monto_apertura + (float) ($porMedio['efectivo'] ?? 0), 2)];
+        $montos = ['efectivo' => round((float) $this->monto_apertura + (float) ($porMedio['efectivo'] ?? 0) - $this->egresosEfectivo(), 2)];
         foreach ($porMedio as $medio => $total) {
             if ($medio !== 'efectivo') {
                 $montos[$medio] = round((float) $total, 2);

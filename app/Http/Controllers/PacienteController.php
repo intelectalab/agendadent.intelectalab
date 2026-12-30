@@ -71,4 +71,22 @@ class PacienteController extends Controller
 
         return view('pacientes.show', compact('paciente', 'historia', 'puedeVerHistoria', 'atenciones', 'planes', 'pagos', 'deuda', 'citas'));
     }
+
+    /** Ley 29733: qué mensajes acepta el paciente. Retirar el permiso de campañas deja la fecha. */
+    public function preferencias(Request $request, Paciente $paciente)
+    {
+        $pref = \App\Domain\Controles\Modelos\PreferenciaContacto::firstOrNew(['paciente_id' => $paciente->id]);
+        $campanias = $request->boolean('acepta_campanias');
+        $pref->acepta_recordatorios = $request->boolean('acepta_recordatorios');
+        if ($pref->exists && $pref->acepta_campanias && ! $campanias) {
+            $pref->revocado_en = now();
+        }
+        if ($campanias) {
+            $pref->revocado_en = null;
+        }
+        $pref->acepta_campanias = $campanias;
+        $pref->save();
+
+        return back()->with('exito', 'Preferencias de contacto guardadas.');
+    }
 }

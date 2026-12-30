@@ -37,6 +37,14 @@
             <p class="sub">Pendiente de catálogo oficial.</p>
             <h3>Plan terapéutico</h3>
             <p>{{ $atencion->plan_terapeutico ?: '—' }}</p>
+            <h3>Procedimiento principal</h3>
+            <p>{{ $atencion->servicio?->nombre ?? 'Ninguno en particular' }}
+                @if ($atencion->control)
+                    <span class="sub"> · Próximo control: <strong>{{ $atencion->control->vence_el->format('d/m/Y') }}</strong> ({{ \App\Domain\Controles\Modelos\ControlProgramado::ESTADOS[$atencion->control->estado] }})</span>
+                @elseif (! $atencion->estaFirmada() && ! $atencion->corrige_atencion_id)
+                    <span class="sub"> · El próximo control se programa al firmar.</span>
+                @endif
+            </p>
         </div>
 
         @if ($atencion->estaFirmada())
@@ -62,6 +70,52 @@
             @endif
         </div>
     </div>
+
+    <div class="tarjeta odontograma-resumen" style="margin-top:20px">
+        <div class="titulo-tarjeta">
+            <h2>Odontograma</h2>
+            @if ($odontograma && $odontograma->atencion_id === $atencion->id)
+                <span class="etiqueta {{ $odontograma->estaFirmado() ? 'firmada' : 'borrador' }}">{{ $odontograma->nombre() }} · {{ $odontograma->estaFirmado() ? 'firmado' : 'borrador' }}</span>
+            @elseif ($odontograma)
+                <span class="etiqueta gris">Última versión firmada</span>
+            @endif
+            <a class="boton {{ $odontograma ? 'sec' : '' }} chico derecha" href="{{ route('odontogramas.show', $atencion) }}">
+                @if (! $odontograma) {{ $esAutor && ! $atencion->estaFirmada() ? 'Crear odontograma inicial' : 'Ver odontograma' }}
+                @elseif ($odontograma->atencion_id !== $atencion->id && $esAutor && ! $atencion->estaFirmada()) Registrar evolución
+                @else Abrir odontograma @endif
+            </a>
+        </div>
+        @if ($odontograma)
+            <a class="lienzo-odonto mini" href="{{ route('odontogramas.show', $atencion) }}">
+                @include('odontogramas.carta', ['dentadura' => $odontograma->dentadura, 'hallazgos' => $odontograma->hallazgos, 'editable' => false])
+            </a>
+        @else
+            <div class="vacio chico">Este paciente aún no tiene odontograma inicial.</div>
+        @endif
+    </div>
+
+    @include('partes.campos-propios', ['ambito' => 'atencion', 'entidad' => $atencion, 'bloqueado' => $atencion->estaFirmada(), 'permiso' => 'registrar_atencion'])
+    @include('partes.fichas-especializadas')
+    @include('partes.instrumental-esterilizado')
+
+    @if ($insumos->isNotEmpty() || ($esAutor && $productos->isNotEmpty()))
+        <div class="tarjeta" style="margin-top:20px">
+            <div class="titulo-tarjeta"><h2>Insumos usados</h2><span class="sub derecha">Se descuentan del inventario de la sede</span></div>
+            @foreach ($insumos->groupBy(fn ($m) => $m->lote->producto_id) as $grupo)
+                <div class="fila espera"><strong>{{ $grupo->first()->lote->producto->nombre }}</strong><span>{{ rtrim(rtrim(number_format($grupo->sum('cantidad'), 2, '.', ''), '0'), '.') }} {{ mb_strtolower(\App\Domain\Inventario\Modelos\Producto::UNIDADES[$grupo->first()->lote->producto->unidad_medida]) }} · lote {{ $grupo->map(fn ($m) => $m->lote->numero_lote ?: 's/n')->unique()->join(', ') }}</span></div>
+            @endforeach
+            @if ($esAutor && $productos->isNotEmpty())
+                <form class="fila-form insumo" method="post" action="{{ route('inventario.consumo', $atencion) }}" style="padding:16px 20px">
+                    @csrf
+                    <div class="campo" style="flex:1"><label for="producto">Insumo</label>
+                        <select id="producto" name="producto" required><option value="">Elige</option>@foreach ($productos as $p)<option value="{{ $p->uuid }}">{{ $p->nombre }}</option>@endforeach</select>
+                    </div>
+                    <div class="campo" style="min-width:120px;flex:none"><label for="cantidad-insumo">Cantidad</label><input id="cantidad-insumo" name="cantidad" type="number" step="0.01" min="0" value="1" required></div>
+                    <button class="boton sec" type="submit">Descontar</button>
+                </form>
+            @endif
+        </div>
+    @endif
 
     @php $u = auth()->user(); @endphp
     <div class="rejilla dos-iguales" style="margin-top:20px">

@@ -31,7 +31,7 @@
                         <td class="num mono">{{ soles($s->precio_lista) }}</td>
                         <td>{{ $s->nombreAfectacion() }}</td>
                         <td class="ocultar-movil">{{ $s->requiere_pieza ? 'Requiere pieza' : '' }}</td>
-                        <td class="num"><a href="{{ route('servicios.edit', $s) }}">Editar</a></td>
+                        <td class="num" style="white-space:nowrap"><a href="{{ route('servicios.insumos', $s) }}">Insumos</a> · <a href="{{ route('servicios.edit', $s) }}">Editar</a></td>
                     </tr>
                 @endforeach
                 </tbody>

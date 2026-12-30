@@ -11,7 +11,7 @@ class PlanItem extends ModeloDeEmpresa
 {
     protected $table = 'plan_item';
 
-    protected $casts = ['precio_unitario' => 'decimal:2'];
+    protected $casts = ['precio_unitario' => 'decimal:2', 'ejecutado_en' => 'datetime', 'insumos_registrados_en' => 'datetime'];
 
     public const ESTADOS = [
         'propuesto' => 'Propuesto',
@@ -34,6 +34,16 @@ class PlanItem extends ModeloDeEmpresa
     public function profesional(): BelongsTo
     {
         return $this->belongsTo(Profesional::class, 'profesional_asignado_id');
+    }
+
+    public function ejecutadoPor(): BelongsTo
+    {
+        return $this->belongsTo(Profesional::class, 'ejecutado_por_id');
+    }
+
+    public function atencion(): BelongsTo
+    {
+        return $this->belongsTo(\App\Domain\HistoriaClinica\Modelos\Atencion::class);
     }
 
     public function subtotal(): float

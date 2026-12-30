@@ -58,6 +58,18 @@
                 <textarea id="plan_terapeutico" name="plan_terapeutico">{{ $v('plan_terapeutico', $atencion?->plan_terapeutico) }}</textarea>
             </div>
 
+            @php $servicios = \App\Domain\Catalogos\Modelos\Servicio::where('activo', true)->orderBy('nombre')->get(); @endphp
+            <div class="{{ $c('servicio') }}">
+                <label for="servicio">Procedimiento principal <span class="sub">(opcional)</span></label>
+                <select id="servicio" name="servicio">
+                    <option value="">Ninguno en particular</option>
+                    @foreach ($servicios as $s)
+                        <option value="{{ $s->uuid }}" @selected($v('servicio', $atencion?->servicio?->uuid) === $s->uuid)>{{ $s->nombre }}</option>
+                    @endforeach
+                </select>
+                <div class="sub">Define cuándo toca el próximo control. Al firmar, el sistema lo programa solo.</div>
+            </div>
+
             <div class="acciones">
                 <a href="{{ $atencion ? route('atenciones.show', $atencion) : route('pacientes.show', $paciente) }}" class="boton sec">Cancelar</a>
                 <button type="submit" class="boton">Guardar borrador</button>

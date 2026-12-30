@@ -90,6 +90,43 @@ class Restricciones
     }
 
     /**
+     * Registro clínico que cuelga (directa o indirectamente) de una atención: se edita
+     * mientras la atención es borrador y queda inmutable cuando se firma.
+     * $atencionDe es una expresión SQL con el marcador {fila}, que se reemplaza por OLD
+     * o NEW; por ejemplo "{fila}.atencion_id" o
+     * "(SELECT atencion_id FROM periodontograma WHERE id = {fila}.periodontograma_id)".
+     */
+    public static function inmutableSiAtencionFirmada(string $tabla, string $atencionDe = '{fila}.atencion_id'): void
+    {
+        self::exigirPostgres();
+
+        $funcion = "{$tabla}_bloqueo_por_atencion_firmada";
+        $viejo = str_replace('{fila}', 'OLD', $atencionDe);
+        $nuevo = str_replace('{fila}', 'NEW', $atencionDe);
+
+        DB::unprepared(<<<SQL
+            CREATE OR REPLACE FUNCTION {$funcion}() RETURNS trigger AS \$\$
+            BEGIN
+                IF TG_OP IN ('UPDATE', 'DELETE') AND EXISTS (SELECT 1 FROM atencion WHERE id = {$viejo} AND firmada_en IS NOT NULL) THEN
+                    RAISE EXCEPTION 'atencion firmada: {$tabla} no admite % (CLAUDE.md 2.2)', TG_OP USING ERRCODE = 'P0001';
+                END IF;
+                IF TG_OP IN ('INSERT', 'UPDATE') AND EXISTS (SELECT 1 FROM atencion WHERE id = {$nuevo} AND firmada_en IS NOT NULL) THEN
+                    RAISE EXCEPTION 'atencion firmada: {$tabla} no admite % (CLAUDE.md 2.2)', TG_OP USING ERRCODE = 'P0001';
+                END IF;
+                IF TG_OP = 'DELETE' THEN
+                    RETURN OLD;
+                END IF;
+                RETURN NEW;
+            END;
+            \$\$ LANGUAGE plpgsql;
+
+            CREATE TRIGGER {$funcion}
+                BEFORE INSERT OR UPDATE OR DELETE ON {$tabla}
+                FOR EACH ROW EXECUTE FUNCTION {$funcion}();
+        SQL);
+    }
+
+    /**
      * Tabla append-only: ni UPDATE ni DELETE, nunca (auditoría, trazas de eventos).
      */
     public static function soloAgregar(string $tabla): void

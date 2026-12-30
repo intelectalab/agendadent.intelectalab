@@ -31,12 +31,15 @@ class GestionarUsuario
         $roles = $this->validarRoles($datos['roles']);
         $clave = $this->claveTemporal();
 
-        $usuario = DB::transaction(function () use ($empresaId, $datos, $roles, $clave) {
+        $licencia = $this->licencia($roles, $datos['licencia'] ?? 'completa');
+        app(ControlarCuota::class)->verificarCupoDeLicencia($licencia);
+
+        $usuario = DB::transaction(function () use ($empresaId, $datos, $roles, $clave, $licencia) {
             $usuario = new Usuario([
                 'nombre' => $datos['nombre'],
                 'correo' => Str::lower($datos['correo']),
                 'clave_hash' => Hash::make($clave),
-                'tipo_licencia' => $this->licencia($roles),
+                'tipo_licencia' => $licencia,
                 'debe_cambiar_clave' => true,
             ]);
             $usuario->empresa_id = $empresaId;
@@ -57,12 +60,27 @@ class GestionarUsuario
             throw ValidationException::withMessages(['roles' => 'No puedes quitarte el rol de administrador ni desactivar tu propia cuenta.']);
         }
 
-        return DB::transaction(function () use ($usuario, $datos, $roles) {
-            $usuario->update([
-                'nombre' => $datos['nombre'],
-                'activo' => $datos['activo'],
-                'tipo_licencia' => $this->licencia($roles),
-            ]);
+        $cuotas = app(ControlarCuota::class);
+        $cuotas->aplicarPendiente($usuario);
+        $nueva = $this->licencia($roles, $datos['licencia'] ?? 'completa');
+        $cambios = ['nombre' => $datos['nombre'], 'activo' => $datos['activo']];
+        if ($nueva === 'temporal' && $usuario->tipo_licencia === 'completa') {
+            // Bajar a temporal surte efecto el mes siguiente: lo que pagó este mes lo conserva (§16).
+            $cambios += ['licencia_pendiente' => 'temporal', 'licencia_pendiente_desde' => now(config('agendadent.zona_horaria'))->addMonthNoOverflow()->format('Y-m')];
+        } elseif ($nueva !== $usuario->tipo_licencia) {
+            if ($datos['activo']) {
+                $cuotas->verificarCupoDeLicencia($nueva, $usuario->id);
+            }
+            $cambios += ['tipo_licencia' => $nueva, 'licencia_pendiente' => null, 'licencia_pendiente_desde' => null];
+        } else {
+            $cambios += ['licencia_pendiente' => null, 'licencia_pendiente_desde' => null];
+        }
+        if ($datos['activo'] && ! $usuario->activo) {
+            $cuotas->verificarCupoDeLicencia($cambios['tipo_licencia'] ?? $usuario->tipo_licencia, $usuario->id);
+        }
+
+        return DB::transaction(function () use ($usuario, $datos, $roles, $cambios) {
+            $usuario->forceFill($cambios)->save();
             $usuario->roles()->sync($roles->pluck('id'));
             $this->vincularProfesional($usuario, $roles, $datos['profesional'] ?? null);
             if (! $datos['activo']) {
@@ -105,9 +123,15 @@ class GestionarUsuario
         return $roles;
     }
 
-    private function licencia($roles): string
+    /** Solo un profesional puede ser temporal; el resto del personal usa licencia administrativa. */
+    private function licencia($roles, string $pedida = 'completa'): string
     {
-        return $roles->pluck('codigo')->intersect(['odontologo_titular', 'odontologo_asociado'])->isNotEmpty() ? 'completa' : 'administrativa';
+        $esOdontologo = $roles->pluck('codigo')->intersect(['odontologo_titular', 'odontologo_asociado'])->isNotEmpty();
+        if (! $esOdontologo) {
+            return $roles->contains('codigo', 'admin') ? 'completa' : 'administrativa';
+        }
+
+        return $pedida === 'temporal' ? 'temporal' : 'completa';
     }
 
     private function vincularProfesional(Usuario $usuario, $roles, ?array $datos): void
@@ -128,6 +152,8 @@ class GestionarUsuario
             'numero_colegiatura' => $datos['numero_colegiatura'] ?? null,
             'especialidad' => $datos['especialidad'] ?? null,
         ], fn ($v) => filled($v));
+        // El asociado genera comisiones; el titular no (modelo-datos, profesional.es_asociado).
+        $campos['es_asociado'] = $roles->pluck('codigo')->contains('odontologo_asociado') && ! $roles->pluck('codigo')->contains('odontologo_titular');
         if ($profesional) {
             $profesional->update($campos);
         } else {

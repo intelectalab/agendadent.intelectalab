@@ -74,6 +74,7 @@ class GuardarPlan
                 'pieza_fdi' => $item['pieza_fdi'] ?: null,
                 'cantidad' => $item['cantidad'],
                 'precio_unitario' => $item['precio_unitario'],
+                'lista_precio_id' => $item['lista_precio_id'] ?? null,
                 'profesional_asignado_id' => $plan->profesional_responsable_id,
             ]);
         }

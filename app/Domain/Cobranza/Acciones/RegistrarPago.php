@@ -24,6 +24,7 @@ class RegistrarPago
         $sedeId = SedeActiva::id();
 
         return DB::transaction(function () use ($paciente, $monto, $medio, $referencia, $usuario, $sedeId) {
+            app(\App\Domain\Acceso\Acciones\ControlarCuota::class)->consumir($usuario, 'registros_caja');
             $cuotas = $this->cuotasPendientes($paciente, bloquear: true);
             $saldo = round($cuotas->sum(fn (Cuota $c) => $c->saldo()), 2);
 

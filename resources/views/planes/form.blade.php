@@ -10,6 +10,9 @@
         </div>
     </div>
 
+    @if ($paciente->convenio)
+        <div class="aviso-convenio">Paciente del convenio <strong>{{ $paciente->convenio->nombre }}</strong>. @if ($precios->contains(fn ($p) => $p['origen'] === $paciente->convenio->nombre))Los precios sugeridos salen de su lista «{{ $paciente->convenio->lista->nombre }}».@else El convenio no está vigente o su lista no cubre estos procedimientos: se usan los precios particulares.@endif</div>
+    @endif
     @if ($errors->any())<div class="error-caja">Revisa los campos marcados. {{ $errors->first('items') }}</div>@endif
 
     @if ($servicios->isEmpty())
@@ -52,7 +55,7 @@
                                 <select name="items[{{ $i }}][servicio]" required @class(['servicio', 'invalido' => $errors->has("items.$i.servicio")])>
                                     <option value="">Selecciona</option>
                                     @foreach ($servicios as $s)
-                                        <option value="{{ $s->uuid }}" data-precio="{{ $s->precio_lista }}" data-pieza="{{ $s->requiere_pieza ? 1 : 0 }}" @selected($item['servicio'] === $s->uuid)>{{ $s->nombre }}</option>
+                                        <option value="{{ $s->uuid }}" data-precio="{{ $precios[$s->id]['precio'] }}" data-pieza="{{ $s->requiere_pieza ? 1 : 0 }}" @selected($item['servicio'] === $s->uuid)>{{ $s->nombre }}</option>
                                     @endforeach
                                 </select>
                                 @error("items.$i.servicio")<div class="error">{{ $message }}</div>@enderror

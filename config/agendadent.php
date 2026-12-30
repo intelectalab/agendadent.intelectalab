@@ -39,6 +39,19 @@ return [
     // Zona horaria en la que se muestran y capturan las horas. Se guarda en UTC.
     'zona_horaria' => 'America/Lima',
 
+    // Inventario: días antes del vencimiento en que un lote pasa a "por vencer".
+    'inventario' => [
+        'dias_alerta_vencimiento' => (int) env('INVENTARIO_DIAS_ALERTA', 60),
+    ],
+
+    // Copias de seguridad (php artisan agendadent:respaldo, programado a diario).
+    'respaldos' => [
+        'carpeta' => env('RESPALDOS_CARPETA', storage_path('app/respaldos')),
+        'dias' => (int) env('RESPALDOS_DIAS', 14),
+        'hora' => env('RESPALDOS_HORA', '02:30'),
+        'pg_dump' => env('PG_DUMP', 'pg_dump'),
+    ],
+
     // Tipos de afectación al IGV que se pueden asignar a cada servicio (CLAUDE.md 2.8).
     // Códigos del catálogo 07 de SUNAT. La tasa NO se fija aquí: la aplica el emisor de
     // comprobantes. Antes de producción, confirmar la lista contra el catálogo vigente.
@@ -55,6 +68,30 @@ return [
 
     // Moneda en la que se muestran montos.
     'moneda' => 'S/',
+
+    // WhatsApp Business (Cloud API de Meta). Sin token ni número, todo se simula.
+    // Las plantillas se crean y aprueban en el administrador de WhatsApp de Meta con
+    // estos nombres y el texto sugerido en el README.
+    'whatsapp' => [
+        'token' => env('WHATSAPP_TOKEN'),
+        'phone_number_id' => env('WHATSAPP_PHONE_NUMBER_ID'),
+        'app_secret' => env('WHATSAPP_APP_SECRET'),            // valida la firma de los avisos de entrega
+        'verify_token' => env('WHATSAPP_VERIFY_TOKEN'),        // lo pide Meta al registrar el webhook
+        'version' => env('WHATSAPP_API_VERSION', 'v23.0'),
+        'idioma' => env('WHATSAPP_IDIOMA', 'es'),
+        'plantillas' => [
+            'cita' => env('WHATSAPP_PLANTILLA_CITA', 'recordatorio_cita'),
+            'control' => env('WHATSAPP_PLANTILLA_CONTROL', 'recordatorio_control'),
+            'campania' => env('WHATSAPP_PLANTILLA_CAMPANIA', 'reactivacion_paciente'),
+        ],
+        'hora_envio' => '09:00',
+    ],
+
+    // Recordatorios de control: valores con los que nace la regla general de cada clínica.
+    'controles' => [
+        'meses_defecto' => 6,
+        'dias_antelacion' => 15,
+    ],
 
     // Agenda: horario visible y duración de cada casillero, en minutos.
     'agenda' => [

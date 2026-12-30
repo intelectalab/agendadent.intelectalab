@@ -23,6 +23,11 @@ class Paciente extends ModeloDeEmpresa
         return ['uuid'];
     }
 
+    public function convenio()
+    {
+        return $this->belongsTo(\App\Domain\Convenios\Modelos\Convenio::class);
+    }
+
     public function getRouteKeyName(): string
     {
         return 'uuid';

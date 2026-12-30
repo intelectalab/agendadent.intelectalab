@@ -5,6 +5,9 @@
     <div class="migas"><a href="{{ route('agenda.index', ['fecha' => $valores['fecha']]) }}">Agenda</a> › {{ $cita ? 'Reprogramar cita' : 'Nueva cita' }}</div>
     <div class="encabezado"><h1>{{ $cita ? 'Reprogramar cita' : 'Nueva cita' }}</h1></div>
 
+    @foreach ($adelantos ?? [] as $pa)
+        <div class="aviso-adelanto">En «{{ $pa->titulo }}» lo ejecutado va {{ number_format($pa->adelantoClinico(), 1) }} puntos por delante de lo pagado (saldo {{ soles($pa->saldo()) }}). Solo es un aviso.</div>
+    @endforeach
     @if ($errors->has('inicia_en'))
         <div class="error-caja">{{ $errors->first('inicia_en') }}</div>
     @endif
@@ -77,6 +80,8 @@
 
             <div class="campo ancho">
                 <label for="motivo">Motivo <span class="opcional">opcional</span></label>
+                @if (! empty($valores['solicitud']))<input type="hidden" name="solicitud" value="{{ $valores['solicitud'] }}"><div class="sub">Confirma una solicitud hecha desde el portal del paciente.</div>@endif
+                @if (! empty($valores['orden']))<input type="hidden" name="orden" value="{{ $valores['orden'] }}"><div class="sub">Cita de instalación de un trabajo de laboratorio.</div>@endif
                 <input id="motivo" name="motivo" maxlength="255" value="{{ old('motivo', $valores['motivo']) }}" placeholder="Ej. Control, limpieza, evaluación">
             </div>
 

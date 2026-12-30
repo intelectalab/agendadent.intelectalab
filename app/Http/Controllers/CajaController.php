@@ -14,7 +14,7 @@ class CajaController extends Controller
     {
         $sede = SedeActiva::obtener();
         $sesion = SesionCaja::abiertaEnSede($sede?->id);
-        $sesion?->load(['pagos.paciente', 'abiertaPor']);
+        $sesion?->load(['pagos.paciente', 'abiertaPor', 'gastos.categoria']);
 
         return view('caja.index', [
             'sede' => $sede,
