@@ -10,7 +10,7 @@
             <div class="acceso-caja">
                 <h1>Bienvenido</h1>
                 <div class="sub">Ingresa con el correo que te asignó tu clínica.</div>
-                <form method="post" action="{{ route('login') }}" novalidate>
+                <form method="post" action="{{ route('login') }}" novalidate data-ingreso>
                     @csrf
                     <div class="campo @error('correo') invalido @enderror">
                         <label for="correo">Correo</label>

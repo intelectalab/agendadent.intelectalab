@@ -16,7 +16,7 @@
         <a class="portal-marca" href="{{ route('portal.inicio', $portalEmpresa->uuid) }}"><span class="logo-icono">@include('partes.icono', ['n' => 'diente'])</span>{{ $clinicaPortal }}</a>
         @if ($cuentaPortal)
             <div class="portal-cuenta"><span>{{ $cuentaPortal->paciente->nombres }}</span>
-                <form method="post" action="{{ route('portal.salir', $portalEmpresa->uuid) }}">@csrf<button class="boton sec chico">Salir</button></form>
+                <form method="post" action="{{ route('portal.salir', $portalEmpresa->uuid) }}" data-confirmar-salida>@csrf<button class="boton sec chico">Salir</button></form>
             </div>
         @endif
     </header>

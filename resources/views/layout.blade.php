@@ -12,7 +12,7 @@
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b9488'/%3E%3Cpath d='M11 7c-2.6 0-4.5 2-4.5 4.6 0 2.2.9 3.7 1.7 5.5.8 1.9 1 4 1.5 6.2.3 1.7 1 3.5 2.2 3.5 1.5 0 1.8-2.5 2.2-4.4.3-1.4 1-2.2 2.4-2.2s2.1.8 2.4 2.2c.4 1.9.7 4.4 2.2 4.4 1.2 0 1.9-1.8 2.2-3.5.4-2.2.7-4.3 1.5-6.2.8-1.8 1.7-3.3 1.7-5.5C25.5 9 23.6 7 21 7c-2.1 0-3.3 1.1-5 1.1S13.1 7 11 7Z' fill='white'/%3E%3C/svg%3E">
     @stack('cabeza')
 </head>
-<body>
+<body @auth data-usuario="{{ \Illuminate\Support\Str::of(auth()->user()->nombre)->explode(' ')->reject(fn ($p) => str_ends_with($p, '.'))->first() }}" @endauth>
 @include('partes.cargador')
 @auth
     @php
@@ -70,7 +70,7 @@
             <div class="pie">
                 <span class="avatar">{{ $iniciales }}</span>
                 <a class="quien" href="{{ route('cuenta.index') }}" title="Mi cuenta"><strong>{{ $um->nombre }}</strong><span>{{ $um->nombreRoles() }}</span></a>
-                <form method="post" action="{{ route('salir') }}">@csrf<button type="submit" title="Cerrar sesión" aria-label="Cerrar sesión">@include('partes.icono', ['n' => 'salir'])</button></form>
+                <form method="post" action="{{ route('salir') }}" data-confirmar-salida>@csrf<button type="submit" title="Cerrar sesión" aria-label="Cerrar sesión">@include('partes.icono', ['n' => 'salir'])</button></form>
             </div>
         </aside>
         <div class="velo" data-cerrar-menu></div>
@@ -85,6 +85,7 @@
                 <div class="bs-sede">@include('partes.icono', ['n' => 'inicio'])<span>{{ $empresaMenu }}</span></div>
                 <a class="bs-usuario" href="{{ route('cuenta.index') }}" title="Mi cuenta"><span class="avatar">{{ $iniciales }}</span><span><strong>{{ $um->nombre }}</strong><small>{{ $um->nombreRoles() }}</small></span></a>
             </header>
+            <div class="carga-pagina" aria-hidden="true"><div class="cp-caja"><span class="cp-orbita"><i></i><i></i><i></i></span><span class="cp-diente">@include('partes.icono', ['n' => 'diente'])</span></div><strong>Cargando</strong><span class="cp-linea"><b></b></span></div>
             <main class="animar">
                 @if ($errors->has('cuota'))<div class="error-caja">{{ $errors->first('cuota') }}</div>@endif
                 @if ($um->tienePermiso('gestionar_usuarios') && ($agotadas = \App\Domain\Acceso\Modelos\CuotaUso::where('periodo', \App\Domain\Acceso\Acciones\ControlarCuota::periodo())->whereNotNull('agotada_avisada_en')->count()))

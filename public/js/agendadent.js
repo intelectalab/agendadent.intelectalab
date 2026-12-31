@@ -348,3 +348,74 @@ document.querySelectorAll('form[data-recargar]').forEach(f => f.addEventListener
 window.addEventListener('pageshow', (e) => {
     if (e.persisted && document.querySelector('form[action$="/login"]')) location.reload();
 });
+
+// ===== Cerrar sesión con confirmación, pantalla al ingresar y bienvenida =====
+(function () {
+    const diente = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 3.5c-2.3 0-4 1.8-4 4.1 0 2 .8 3.3 1.5 4.9.7 1.7.9 3.5 1.3 5.5.3 1.5.9 3 2 3 1.3 0 1.6-2.2 2-3.9.3-1.2.9-1.9 1.7-1.9s1.4.7 1.7 1.9c.4 1.7.7 3.9 2 3.9 1.1 0 1.7-1.5 2-3 .4-2 .6-3.8 1.3-5.5.7-1.6 1.5-2.9 1.5-4.9 0-2.3-1.7-4.1-4-4.1-1.9 0-2.9 1-4.5 1s-2.6-1-4.5-1Z"/></svg>';
+
+    // Confirmación al cerrar sesión
+    document.querySelectorAll('form[data-confirmar-salida]').forEach((form) => {
+        form.addEventListener('submit', (e) => {
+            if (form.dataset.confirmado) return;
+            e.preventDefault();
+            const v = document.createElement('div');
+            v.className = 'modal-salida';
+            v.innerHTML = '<div class="ms-caja" role="dialog" aria-modal="true" aria-labelledby="ms-t">'
+                + '<div class="ms-icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg></div>'
+                + '<h3 id="ms-t">¿Cerrar sesión?</h3><p>Para volver a entrar tendrás que escribir tu correo y contraseña.</p>'
+                + '<div class="ms-botones"><button type="button" class="boton sec" data-no>Cancelar</button><button type="button" class="boton peligro-lleno" data-si>Sí, cerrar sesión</button></div></div>';
+            document.body.appendChild(v);
+            requestAnimationFrame(() => v.classList.add('abierto'));
+            const cerrar = () => { v.classList.remove('abierto'); setTimeout(() => v.remove(), 250); document.removeEventListener('keydown', tecla); };
+            const tecla = (ev) => { if (ev.key === 'Escape') cerrar(); };
+            document.addEventListener('keydown', tecla);
+            v.addEventListener('click', (ev) => { if (ev.target === v || ev.target.closest('[data-no]')) cerrar(); });
+            v.querySelector('[data-si]').addEventListener('click', () => {
+                v.querySelector('.ms-caja').innerHTML = '<div class="ms-saliendo"><span class="cp-orbita"><i></i><i></i><i></i></span><span class="cp-diente">' + diente + '</span></div><h3>Cerrando sesión…</h3><p>Hasta pronto.</p>';
+                try { sessionStorage.removeItem('ad-bienvenida'); } catch (err) {}
+                form.dataset.confirmado = '1';
+                setTimeout(() => form.submit(), 700);
+            });
+            v.querySelector('[data-no]').focus();
+        });
+    });
+
+    // Pantalla al ingresar
+    const ingreso = document.querySelector('form[data-ingreso]');
+    if (ingreso) {
+        ingreso.addEventListener('submit', (ev) => {
+            if (ingreso.dataset.enviando) return;
+            const correo = ingreso.querySelector('[name=correo]'), clave = ingreso.querySelector('[name=clave]');
+            if (!correo || !clave || !correo.value.trim() || !clave.value) return;
+            try { sessionStorage.setItem('ad-bienvenida', '1'); } catch (err) {}
+            const v = document.createElement('div');
+            v.className = 'pantalla-ingreso';
+            v.innerHTML = '<div class="pi-fondo"><i></i><i></i><i></i></div><div class="pi-centro"><span class="pi-pulso"></span><span class="pi-pulso b"></span><span class="pi-logo">' + diente + '</span></div>'
+                + '<div class="pi-texto">Ingresando a tu clínica</div><div class="pi-pasos"><span>Verificando tu cuenta</span><span>Cargando tus permisos</span><span>Preparando tu agenda</span></div>';
+            document.body.appendChild(v);
+            requestAnimationFrame(() => v.classList.add('visible'));
+            // Deja ver la animación un momento antes de enviar
+            ev.preventDefault();
+            ingreso.dataset.enviando = '1';
+            setTimeout(() => ingreso.submit(), 1100);
+        });
+        // Si la clave estaba mal y se vuelve al login, no mostrar la bienvenida
+        try { sessionStorage.removeItem('ad-bienvenida'); } catch (err) {}
+    }
+
+    // Bienvenida al entrar al sistema
+    let flag = null; try { flag = sessionStorage.getItem('ad-bienvenida'); } catch (err) {}
+    const nombre = document.body.dataset.usuario;
+    if (flag && nombre) {
+        try { sessionStorage.removeItem('ad-bienvenida'); } catch (err) {}
+        let hora = new Date().getHours(); try { hora = Number(new Intl.DateTimeFormat('es-PE', { hour: 'numeric', hourCycle: 'h23', timeZone: 'America/Lima' }).format(new Date())); } catch (err) {}
+        const saludo = hora < 12 ? 'Buenos días' : (hora < 19 ? 'Buenas tardes' : 'Buenas noches');
+        const v = document.createElement('div');
+        v.className = 'bienvenida-ingreso';
+        v.innerHTML = '<div class="bi-centro"><span class="bi-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17 19 7.5"/></svg></span><h2>' + saludo + ', <em></em></h2><p>Todo listo. Ya puedes empezar.</p></div>';
+        v.querySelector('em').textContent = nombre;
+        document.body.appendChild(v);
+        setTimeout(() => v.classList.add('saliendo'), 1500);
+        setTimeout(() => v.remove(), 2100);
+    }
+})();
