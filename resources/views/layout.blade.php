@@ -13,6 +13,7 @@
     @stack('cabeza')
 </head>
 <body>
+@include('partes.cargador')
 @auth
     @php
         $um = auth()->user();

@@ -10,6 +10,7 @@
     <meta name="robots" content="noindex">
 </head>
 <body class="portal">
+@include('partes.cargador')
     @php $cuentaPortal = auth('paciente')->user(); @endphp
     <header class="portal-barra">
         <a class="portal-marca" href="{{ route('portal.inicio', $portalEmpresa->uuid) }}"><span class="logo-icono">@include('partes.icono', ['n' => 'diente'])</span>{{ $clinicaPortal }}</a>
@@ -24,5 +25,6 @@
         @yield('contenido')
     </main>
     <footer class="portal-pie">Portal del paciente · tus datos clínicos los ve solo tu odontólogo</footer>
+<script src="{{ asset('js/agendadent.js') }}?v={{ filemtime(public_path('js/agendadent.js')) }}" defer></script>
 </body>
 </html>

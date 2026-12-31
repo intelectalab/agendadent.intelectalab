@@ -26,6 +26,7 @@
     ];
 @endphp
 <body class="comercial">
+@include('partes.cargador')
     <header class="com-barra">
         <a class="com-marca" href="{{ route('comercial') }}"><span class="logo-icono">@include('partes.icono', ['n' => 'diente'])</span><span>Agenda<b>Dent</b></span></a>
         <nav class="com-nav">
@@ -107,5 +108,6 @@
         <span>© {{ date('Y') }} GRUPO DE SOLUCIONES CREATIVAS · AgendaDent</span>
         <a href="{{ route('login') }}">Ingresar al sistema</a>
     </footer>
+<script src="{{ asset('js/agendadent.js') }}?v={{ filemtime(public_path('js/agendadent.js')) }}" defer></script>
 </body>
 </html>

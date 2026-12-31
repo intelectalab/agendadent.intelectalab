@@ -10,6 +10,7 @@
     <meta name="robots" content="noindex">
 </head>
 <body class="portal">
+@include('partes.cargador')
     <header class="portal-barra">
         <a class="portal-marca" href="{{ route('comercial') }}"><span class="logo-icono">@include('partes.icono', ['n' => 'diente'])</span>AgendaDent</a>
     </header>
@@ -21,5 +22,6 @@
         </div>
     </main>
     <footer class="portal-pie">Portal del paciente · tus datos clínicos los ve solo tu odontólogo</footer>
+<script src="{{ asset('js/agendadent.js') }}?v={{ filemtime(public_path('js/agendadent.js')) }}" defer></script>
 </body>
 </html>

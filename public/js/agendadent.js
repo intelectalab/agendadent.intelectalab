@@ -325,3 +325,21 @@ function avisar(texto, error) {
 
 // Formularios que abren otra pestaña (WhatsApp): al volver, la lista se actualiza.
 document.querySelectorAll('form[data-recargar]').forEach(f => f.addEventListener('submit', () => setTimeout(() => location.reload(), 800)));
+
+// Pantalla de carga y barra de progreso al navegar.
+(function () {
+    const listo = () => document.documentElement.classList.add('cargado');
+    if (document.readyState === 'complete') listo(); else window.addEventListener('load', listo);
+    setTimeout(listo, 2500);   // nunca se queda tapando la pantalla
+    window.addEventListener('pageshow', (e) => { if (e.persisted) { listo(); document.documentElement.classList.remove('navegando'); } });
+
+    const navegar = () => document.documentElement.classList.add('navegando');
+    document.addEventListener('click', (e) => {
+        const a = e.target.closest('a[href]');
+        if (!a || e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || a.target === '_blank' || a.hasAttribute('download')) return;
+        const url = new URL(a.href, location.href);
+        if (url.origin !== location.origin || url.protocol.startsWith('mailto') || (url.pathname === location.pathname && url.search === location.search && url.hash)) return;
+        navegar();
+    });
+    document.addEventListener('submit', (e) => { if (!e.defaultPrevented && !e.target.hasAttribute('data-sin-progreso')) setTimeout(() => { if (!e.defaultPrevented) navegar(); }, 0); });
+})();
