@@ -36,6 +36,19 @@ return [
     // Vigencia de un link de pago (docs/modelo-datos.md §15: 72 horas por defecto).
     'solicitud_pago_vigencia_horas' => 72,
 
+    // Firma simulada (sin valor legal) fuera de local. Solo para un servidor de demostración.
+    'firma_simulada' => (bool) env('FIRMA_SIMULADA', false),
+
+    // Subdominios de cada cara del sistema. Si falta alguno, todo va en un solo dominio.
+    'dominios' => [
+        'comercial' => env('DOMINIO_COMERCIAL'),
+        'app' => env('DOMINIO_APP'),
+        'pacientes' => env('DOMINIO_PACIENTES'),
+    ],
+
+    // Correo al que llegan las consultas de la página comercial. Sin él, el botón no aparece.
+    'contacto_comercial' => env('CONTACTO_COMERCIAL_CORREO'),
+
     // Zona horaria en la que se muestran y capturan las horas. Se guarda en UTC.
     'zona_horaria' => 'America/Lima',
 

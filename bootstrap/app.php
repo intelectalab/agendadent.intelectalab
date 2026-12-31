@@ -26,7 +26,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prependToPriorityList(before: \Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests::class, prepend: FijarEmpresaDelPortal::class);
         // La empresa se fija antes de resolver los modelos de la URL (CLAUDE.md 2.1).
         $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: FijarEmpresaDesdeUsuario::class);
-        $middleware->redirectGuestsTo(fn (Request $request) => $request->is('portal/*') ? route('portal.ingresar', $request->route('empresa')) : '/login');
+        $middleware->redirectGuestsTo(fn (Request $request) => $request->routeIs('portal.*') ? route('portal.ingresar', $request->route('empresa')) : route('login'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // El aviso de cuota agotada se guarda aquí: la transacción del acto ya se deshizo.

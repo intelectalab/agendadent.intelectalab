@@ -16,6 +16,7 @@ class FijarEmpresaDelPortal
 {
     public function handle(Request $request, Closure $next)
     {
+        abort_unless(\Illuminate\Support\Str::isUuid((string) $request->route('empresa')), 404);
         $empresa = Empresa::where('uuid', (string) $request->route('empresa'))->where('estado', 'activa')->first();
         abort_unless($empresa, 404);
         app(ContextoEmpresa::class)->fijar($empresa->id);

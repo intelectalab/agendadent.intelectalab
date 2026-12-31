@@ -40,6 +40,26 @@ use App\Http\Controllers\ServicioController;
 use App\Http\Controllers\PacienteController;
 use Illuminate\Support\Facades\Route;
 
+/*
+ * Tres caras del mismo sistema. En producción cada una va en su subdominio
+ * (DOMINIO_COMERCIAL, DOMINIO_APP, DOMINIO_PACIENTES). Sin esos valores todo
+ * responde en un solo dominio: el panel en /, la página comercial en /conoce y
+ * el portal en /portal/{clínica}.
+ */
+$dominios = config('agendadent.dominios');
+$separado = filled($dominios['comercial']) && filled($dominios['app']) && filled($dominios['pacientes']);
+
+// Página comercial
+if ($separado) {
+    Route::domain($dominios['comercial'])->group(function () {
+        Route::view('/', 'comercial.inicio')->name('comercial');
+    });
+} else {
+    Route::view('/conoce', 'comercial.inicio')->name('comercial');
+}
+
+// Panel del staff
+Route::domain($separado ? $dominios['app'] : null)->group(function () {
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AccesoController::class, 'formulario'])->name('login');
@@ -360,13 +380,21 @@ Route::middleware(['auth:web', 'empresa', 'seguridad'])->group(function () {
     Route::get('/auditoria', [AuditoriaController::class, 'index'])->name('auditoria.index')->middleware('permiso:ver_auditoria_accesos');
 });
 
+});
+
 // Webhook de WhatsApp (Meta). Fuera de la sesión y del CSRF; se valida con la firma.
 Route::get('/webhooks/whatsapp', [WebhookWhatsAppController::class, 'verificar'])->name('webhooks.whatsapp.verificar');
 Route::post('/webhooks/whatsapp', [WebhookWhatsAppController::class, 'recibir'])->name('webhooks.whatsapp')
     ->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\VerifyCsrfToken::class, \Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class]);
 
 // Portal del paciente: otro dominio de autenticación (CLAUDE.md 2.10).
-Route::prefix('portal/{empresa}')->middleware('portal')->name('portal.')->group(function () {
+if ($separado) {
+    // Sin clínica en la dirección: el paciente entra con el enlace que le mandó su clínica.
+    Route::domain($dominios['pacientes'])->group(function () {
+        Route::view('/', 'portal.sin-clinica')->name('portal.sin-clinica');
+    });
+}
+Route::domain($separado ? $dominios['pacientes'] : null)->prefix($separado ? '{empresa}' : 'portal/{empresa}')->where(['empresa' => '[0-9a-fA-F-]{36}'])->middleware('portal')->name('portal.')->group(function () {
     Route::get('/ingresar', [PortalController::class, 'ingresar'])->name('ingresar');
     Route::post('/ingresar', [PortalController::class, 'autenticar'])->name('autenticar');
     Route::get('/activar/{token}', [PortalController::class, 'activar'])->name('activar');

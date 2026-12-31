@@ -148,6 +148,21 @@ php artisan test --filter=CobranzaYCaja # cobranza y caja
 Las pruebas corren contra PostgreSQL real (base `agendadent_test`), porque las
 reglas críticas viven en triggers y restricciones que SQLite no tiene.
 
+## Subdominios
+
+El sistema tiene tres caras. En producción cada una va en su propio subdominio:
+
+| Variable | Ejemplo | Qué muestra |
+| --- | --- | --- |
+| `DOMINIO_COMERCIAL` | `agendadent.intelectalab.com` | Página comercial |
+| `DOMINIO_APP` | `app.agendadent.intelectalab.com` | Panel del staff |
+| `DOMINIO_PACIENTES` | `pacientes.agendadent.intelectalab.com` | Portal del paciente (`/{clínica}/ingresar`) |
+
+Si falta alguna de las tres, todo responde en un solo dominio: el panel en `/`, la página
+comercial en `/conoce` y el portal en `/portal/{clínica}`. Cada subdominio tiene su propia
+cookie de sesión. Con `CONTACTO_COMERCIAL_CORREO` aparece el botón de contacto en la página
+comercial.
+
 ## Antes de producción
 
 - `APP_ENV=production`, `APP_DEBUG=false` y HTTPS.

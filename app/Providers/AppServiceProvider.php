@@ -21,6 +21,11 @@ class AppServiceProvider extends ServiceProvider
         if ($this->app->environment(['local', 'testing'])) {
             $this->app->singleton(ConsultaReniec::class, ReniecSimulado::class);
             $this->app->singleton(FirmaDigital::class, FirmaSimulada::class);
+        } else {
+            // En un servidor, mientras no haya proveedores: RENIEC queda "sin respuesta" y la
+            // firma se rechaza con aviso. FIRMA_SIMULADA=true solo para un servidor de demostración.
+            $this->app->singleton(ConsultaReniec::class, \App\Integrations\Reniec\ReniecNoConfigurado::class);
+            $this->app->singleton(FirmaDigital::class, config('agendadent.firma_simulada') ? FirmaSimulada::class : \App\Integrations\FirmaDigital\FirmaNoConfigurada::class);
         }
 
         // WhatsApp: real solo si hay credenciales de Meta en el .env y no son pruebas.
