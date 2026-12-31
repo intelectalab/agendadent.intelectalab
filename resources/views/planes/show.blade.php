@@ -121,7 +121,7 @@
     </div>
 
     @if ($plan->esEditable() && $u->tienePermiso('aceptar_plan'))
-        <div class="tarjeta" style="margin-top:20px">
+        <div class="tarjeta">
             <div class="titulo-tarjeta"><h2>Registrar aceptación del paciente</h2></div>
             <form class="ficha" method="post" action="{{ route('planes.aceptar', $plan) }}">
                 @csrf
@@ -152,7 +152,7 @@
     @endif
 
     @if ($plan->cuotas->isNotEmpty())
-        <div class="tarjeta" style="margin-top:20px">
+        <div class="tarjeta">
             <div class="titulo-tarjeta">
                 <h2>Cuotas</h2>
                 @if ($plan->saldo() > 0 && $u->tienePermiso('registrar_pagos'))

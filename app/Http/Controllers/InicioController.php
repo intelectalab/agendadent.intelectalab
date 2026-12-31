@@ -28,6 +28,8 @@ class InicioController extends Controller
             $datos['misCitas'] = $miProfesional ? $citas->where('profesional_id', $miProfesional->id) : null;
             $datos['enEspera'] = $citas->where('estado', 'en_sala_espera');
             $datos['proximas'] = $citas->whereIn('estado', ['programada', 'confirmada', 'en_sala_espera', 'en_atencion'])->take(6);
+            $datos['siguientes'] = Cita::with(['paciente', 'profesional'])->where('inicia_en', '>', $hasta)
+                ->whereIn('estado', ['programada', 'confirmada'])->orderBy('inicia_en')->limit(5)->get();
         }
 
         if ($u->tienePermiso('ver_planes')) {

@@ -70,7 +70,7 @@
     @endforelse
 
     @if ($editable)
-        <form method="post" action="{{ route('implantes.colocar', $atencion) }}" class="tarjeta ficha" style="margin-top:20px">
+        <form method="post" action="{{ route('implantes.colocar', $atencion) }}" class="tarjeta ficha">
             @csrf
             <div class="titulo-tarjeta ancho"><h2>Registrar implante colocado en esta atención</h2></div>
             <div class="campo"><label>Pieza (posición)</label><input type="number" name="pieza_fdi" value="{{ old('pieza_fdi') }}" placeholder="36" required></div>

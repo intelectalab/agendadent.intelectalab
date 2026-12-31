@@ -31,7 +31,7 @@
         @endif
     </div>
 
-    <div class="tarjeta" style="margin-top:20px">
+    <div class="tarjeta">
         <div class="titulo-tarjeta"><h2>Pagos de la sesión</h2><span class="etiqueta gris derecha">{{ $sesion->pagos->count() }}</span></div>
         @if ($sesion->pagos->isEmpty())
             <div class="vacio">Sin movimientos.</div>

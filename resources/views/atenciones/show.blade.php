@@ -20,10 +20,10 @@
 
     <div class="tarjeta">
         @if ($atencion->corrigeA)
-            <div class="nota" style="margin-top:20px">Esta atención corrige la del <a href="{{ route('atenciones.show', $atencion->corrigeA) }}">{{ $atencion->corrigeA->firmada_en->timezone('America/Lima')->format('d/m/Y H:i') }}</a>, que se conserva sin cambios.</div>
+            <div class="nota">Esta atención corrige la del <a href="{{ route('atenciones.show', $atencion->corrigeA) }}">{{ $atencion->corrigeA->firmada_en->timezone('America/Lima')->format('d/m/Y H:i') }}</a>, que se conserva sin cambios.</div>
         @endif
         @if ($atencion->corregidaPor)
-            <div class="nota" style="margin-top:20px">Esta atención fue corregida por una <a href="{{ route('atenciones.show', $atencion->corregidaPor) }}">atención posterior</a>. Se conserva tal como se firmó.</div>
+            <div class="nota">Esta atención fue corregida por una <a href="{{ route('atenciones.show', $atencion->corregidaPor) }}">atención posterior</a>. Se conserva tal como se firmó.</div>
         @endif
 
         <div class="acto">
@@ -71,7 +71,7 @@
         </div>
     </div>
 
-    <div class="tarjeta odontograma-resumen" style="margin-top:20px">
+    <div class="tarjeta odontograma-resumen">
         <div class="titulo-tarjeta">
             <h2>Odontograma</h2>
             @if ($odontograma && $odontograma->atencion_id === $atencion->id)
@@ -99,7 +99,7 @@
     @include('partes.instrumental-esterilizado')
 
     @if ($insumos->isNotEmpty() || ($esAutor && $productos->isNotEmpty()))
-        <div class="tarjeta" style="margin-top:20px">
+        <div class="tarjeta">
             <div class="titulo-tarjeta"><h2>Insumos usados</h2><span class="sub derecha">Se descuentan del inventario de la sede</span></div>
             @foreach ($insumos->groupBy(fn ($m) => $m->lote->producto_id) as $grupo)
                 <div class="fila espera"><strong>{{ $grupo->first()->lote->producto->nombre }}</strong><span>{{ rtrim(rtrim(number_format($grupo->sum('cantidad'), 2, '.', ''), '0'), '.') }} {{ mb_strtolower(\App\Domain\Inventario\Modelos\Producto::UNIDADES[$grupo->first()->lote->producto->unidad_medida]) }} · lote {{ $grupo->map(fn ($m) => $m->lote->numero_lote ?: 's/n')->unique()->join(', ') }}</span></div>
@@ -118,7 +118,7 @@
     @endif
 
     @php $u = auth()->user(); @endphp
-    <div class="rejilla dos-iguales" style="margin-top:20px">
+    <div class="rejilla dos-iguales">
         <div class="tarjeta">
             <div class="titulo-tarjeta"><h2>Consentimientos</h2><span class="etiqueta gris derecha">{{ $consentimientos->count() }}</span></div>
             @forelse ($consentimientos as $c)

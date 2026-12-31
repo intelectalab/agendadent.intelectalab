@@ -112,7 +112,7 @@
     </div>
 
     @if ($usuario->exists)
-        <div class="tarjeta" style="margin-top:20px">
+        <div class="tarjeta">
             <div class="titulo-tarjeta"><h2>Acceso</h2></div>
             <div class="acciones-cita">
                 <form method="post" action="{{ route('usuarios.restablecer-clave', $usuario) }}" onsubmit="return confirm('¿Generar una contraseña temporal nueva? Se cerrarán sus sesiones.')">@csrf<button class="boton sec" type="submit">Restablecer contraseña</button></form>

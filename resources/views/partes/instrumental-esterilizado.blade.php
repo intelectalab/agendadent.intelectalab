@@ -3,7 +3,7 @@
     $puedeRegistrarPaquete = ! $atencion->estaFirmada() && (auth()->user()->tienePermiso('registrar_atencion') || auth()->user()->tienePermiso('gestionar_esterilizacion'));
 @endphp
 @if ($paquetesUsados->isNotEmpty() || $puedeRegistrarPaquete)
-<div class="tarjeta" style="margin-top:20px">
+<div class="tarjeta">
     <div class="titulo-tarjeta"><h2>Instrumental esterilizado</h2><span class="sub derecha">Cada paquete queda ligado a su ciclo, equipo y responsable</span></div>
     @foreach ($paquetesUsados as $p)
         <div class="asunto"><div><code>{{ $p->codigo }}</code> <strong>{{ $p->contenido }}</strong> <span class="sub">· ciclo {{ $p->ciclo->numero_ciclo }} de {{ $p->ciclo->equipo->nombre }} · caduca {{ $p->caduca_el->format('d/m/Y') }}</span></div></div>

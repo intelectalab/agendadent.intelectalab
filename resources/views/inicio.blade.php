@@ -55,11 +55,28 @@
                     @endforelse
                 </div>
             @endisset
+            @isset($siguientes)
+                <div class="tarjeta">
+                    <div class="titulo-tarjeta"><h2>Próximos días</h2></div>
+                    @forelse ($siguientes as $c)
+                        <a class="fila-cita" href="{{ route('agenda.citas.show', $c) }}">
+                            <span class="mono hora fecha-corta">{{ hora_local($c->inicia_en, 'd/m') }}<small>{{ hora_local($c->inicia_en, 'H:i') }}</small></span>
+                            <span class="quien-cita"><strong>{{ $c->paciente->nombreCompleto() }}</strong><span>{{ $c->profesional->nombreCompleto() }}{{ $c->motivo ? ' · '.$c->motivo : '' }}</span></span>
+                            <span class="etiqueta estado-{{ $c->estado }}">{{ Cita::ESTADOS[$c->estado] }}</span>
+                        </a>
+                    @empty
+                        <div class="vacio">No hay citas en los próximos días.</div>
+                    @endforelse
+                </div>
+            @endisset
             @if (! isset($proximas) && ! isset($cobradoHoy))
                 <div class="tarjeta"><div class="vacio">Usa el menú superior para empezar.</div></div>
             @endif
         </div>
         <div class="columna">
+            @if (isset($vencidoPacientes) && $vencidoPacientes > 0)
+                <div class="nota-ancha">{{ $vencidoPacientes }} {{ $vencidoPacientes === 1 ? 'paciente tiene' : 'pacientes tienen' }} cuotas vencidas por {{ soles($vencidoMonto) }}.</div>
+            @endif
             @isset($enEspera)
                 <div class="tarjeta">
                     <div class="titulo-tarjeta"><h2>Sala de espera</h2><span class="etiqueta gris derecha">{{ $enEspera->count() }}</span></div>
@@ -79,9 +96,6 @@
                         <div class="vacio chico">No hay presupuestos pendientes.</div>
                     @endforelse
                 </div>
-                @if ($vencidoPacientes > 0)
-                    <div class="nota-ancha">{{ $vencidoPacientes }} {{ $vencidoPacientes === 1 ? 'paciente tiene' : 'pacientes tienen' }} cuotas vencidas por {{ soles($vencidoMonto) }}.</div>
-                @endif
             @endisset
         </div>
     </div>

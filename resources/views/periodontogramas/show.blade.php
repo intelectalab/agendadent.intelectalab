@@ -99,7 +99,7 @@
     @endif
 
     @if ($versiones->count() > 1)
-        <div class="tarjeta" style="margin-top:20px">
+        <div class="tarjeta">
             <div class="titulo-tarjeta"><h2>Historial</h2></div>
             <table>
                 <thead><tr><th>Atención</th><th class="num">Sangrado</th><th class="num">PS media</th><th class="num">Bolsas ≥ 4</th></tr></thead>

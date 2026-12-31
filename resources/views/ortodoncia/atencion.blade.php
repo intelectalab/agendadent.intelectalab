@@ -51,7 +51,7 @@
             @if ($editable)<div class="acciones"><button class="boton">Guardar control</button></div>@endif
         </form>
 
-        <div class="tarjeta" style="margin-top:20px">
+        <div class="tarjeta">
             <div class="titulo-tarjeta"><h2>Aparatología vigente</h2></div>
             @if ($caso->aparatos->isEmpty())<div class="vacio chico">Sin dispositivos instalados.</div>@else
             <table>
@@ -85,7 +85,7 @@
         </div>
     @endif
 
-    <div class="tarjeta" style="margin-top:20px">
+    <div class="tarjeta">
         <div class="titulo-tarjeta"><h2>Imágenes de esta atención</h2><span class="sub derecha">Privadas: se ven solo dentro del sistema y cada vista queda en la auditoría</span></div>
         @if ($imagenes->isNotEmpty())
             <div class="galeria">@foreach ($imagenes as $img)<a href="{{ route('imagenes.ver', $img) }}" target="_blank"><img src="{{ route('imagenes.ver', $img) }}" alt="" loading="lazy"><span>{{ RI::ETAPAS[$img->etapa] }} · {{ RI::TIPOS[$img->tipo] }}</span></a>@endforeach</div>

@@ -61,7 +61,7 @@
         </div>
     </div>
 
-    <div class="tarjeta" style="margin-top:20px">
+    <div class="tarjeta">
         <div class="titulo-tarjeta"><h2>Controles</h2></div>
         @if ($caso->controles->isEmpty())<div class="vacio chico">Sin controles todavía.</div>@else
         <table>
@@ -83,7 +83,7 @@
         @endif
     </div>
 
-    <div class="tarjeta" style="margin-top:20px">
+    <div class="tarjeta">
         <div class="titulo-tarjeta"><h2>Aparatología</h2><span class="sub derecha">Un recementado cierra el dispositivo anterior y crea uno nuevo</span></div>
         @if ($caso->aparatos->isEmpty())<div class="vacio chico">Sin dispositivos registrados.</div>@else
         <table>
@@ -102,7 +102,7 @@
     </div>
 
     @if ($caso->imagenes->isNotEmpty())
-        <div class="tarjeta" style="margin-top:20px">
+        <div class="tarjeta">
             <div class="titulo-tarjeta"><h2>Imágenes</h2></div>
             <div class="galeria">
                 @foreach ($caso->imagenes as $img)
@@ -111,5 +111,5 @@
             </div>
         </div>
     @endif
-    <div style="margin-top:20px">@include('partes.campos-propios', ['ambito' => 'caso_ortodoncia', 'entidad' => $caso, 'bloqueado' => false, 'permiso' => 'registrar_atencion'])</div>
+    <div>@include('partes.campos-propios', ['ambito' => 'caso_ortodoncia', 'entidad' => $caso, 'bloqueado' => false, 'permiso' => 'registrar_atencion'])</div>
 @endsection

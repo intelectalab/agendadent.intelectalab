@@ -93,7 +93,7 @@
             </div>
         </div>
 
-        <div class="rejilla odonto-abajo" style="margin-top:20px">
+        <div class="rejilla odonto-abajo">
             <div class="tarjeta">
                 <div class="titulo-tarjeta"><h2>Hallazgos</h2><span class="etiqueta gris derecha">{{ $mostrado->hallazgos->count() }}</span></div>
                 @if ($mostrado->hallazgos->isEmpty())
@@ -154,7 +154,7 @@
                     @endforeach
                 </div>
                 @if ($mostrado->previo)
-                    <div class="tarjeta" style="margin-top:20px">
+                    <div class="tarjeta">
                         <div class="titulo-tarjeta"><h2>Cambios respecto de la versión anterior</h2></div>
                         @forelse ($agregados as $h)
                             <div class="fila espera"><strong class="cambio mas">+ {{ $h->catalogo->nombre }}</strong><span>Pieza {{ $h->pieza_fdi }}{{ $h->superficie ? ' · '.Hallazgo::SUPERFICIES[$h->superficie] : '' }}</span></div>

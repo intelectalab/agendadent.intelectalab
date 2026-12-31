@@ -80,6 +80,11 @@
                 <a class="marca" href="{{ route('inicio') }}">Agenda<span>Dent</span></a>
                 <button type="button" class="buscar-movil" data-abrir-buscador aria-label="Buscar">@include('partes.icono', ['n' => 'buscar'])</button>
             </div>
+            <header class="barra-superior">
+                <div class="bs-titulo">@yield('titulo', 'AgendaDent')</div>
+                <div class="bs-sede">@include('partes.icono', ['n' => 'inicio'])<span>{{ $empresaMenu }}</span></div>
+                <a class="bs-usuario" href="{{ route('cuenta.index') }}" title="Mi cuenta"><span class="avatar">{{ $iniciales }}</span><span><strong>{{ $um->nombre }}</strong><small>{{ $um->nombreRoles() }}</small></span></a>
+            </header>
             <main class="animar">
                 @if ($errors->has('cuota'))<div class="error-caja">{{ $errors->first('cuota') }}</div>@endif
                 @if ($um->tienePermiso('gestionar_usuarios') && ($agotadas = \App\Domain\Acceso\Modelos\CuotaUso::where('periodo', \App\Domain\Acceso\Acciones\ControlarCuota::periodo())->whereNotNull('agotada_avisada_en')->count()))

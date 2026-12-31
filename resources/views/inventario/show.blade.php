@@ -73,7 +73,7 @@
                 @endif
             </div>
 
-            <div class="tarjeta" style="margin-top:20px">
+            <div class="tarjeta">
                 <div class="titulo-tarjeta"><h2>Movimientos</h2><span class="sub derecha">Últimos 50</span></div>
                 @if ($movimientos->isEmpty())
                     <div class="vacio chico">Sin movimientos.</div>

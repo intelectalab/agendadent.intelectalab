@@ -343,3 +343,8 @@ document.querySelectorAll('form[data-recargar]').forEach(f => f.addEventListener
     });
     document.addEventListener('submit', (e) => { if (!e.defaultPrevented && !e.target.hasAttribute('data-sin-progreso')) setTimeout(() => { if (!e.defaultPrevented) navegar(); }, 0); });
 })();
+
+// Si el navegador muestra el login desde su memoria al ir "atrás", lo recarga para que la sesión abierta lleve al inicio.
+window.addEventListener('pageshow', (e) => {
+    if (e.persisted && document.querySelector('form[action$="/login"]')) location.reload();
+});

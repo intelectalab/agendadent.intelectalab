@@ -54,7 +54,7 @@
     </div>
 
     @foreach ($tratamientos as $t)
-        <div class="tarjeta" style="margin-top:20px">
+        <div class="tarjeta">
             <div class="titulo-tarjeta">
                 <h2>Pieza {{ $t->pieza_fdi }}</h2>
                 <span class="sub">{{ $t->sesiones }} {{ $t->sesiones === 1 ? 'sesión' : 'sesiones' }}</span>
@@ -81,7 +81,7 @@
     @endforeach
 
     @if ($editable)
-        <form method="post" action="{{ route('endodoncia.tratamiento', $atencion) }}" class="tarjeta ficha" style="margin-top:20px">
+        <form method="post" action="{{ route('endodoncia.tratamiento', $atencion) }}" class="tarjeta ficha">
             @csrf
             <div class="titulo-tarjeta ancho"><h2>Nueva ficha por pieza</h2></div>
             <div class="campo"><label>Pieza</label><select name="pieza_fdi">@foreach ($piezas as $c)<option @selected(old('pieza_fdi') == $c)>{{ $c }}</option>@endforeach</select></div>
@@ -112,6 +112,6 @@
             <div class="acciones"><button class="boton" type="submit">Guardar ficha</button></div>
         </form>
     @elseif ($tratamientos->isEmpty())
-        <div class="tarjeta vacio" style="margin-top:20px">Esta atención no tiene fichas de endodoncia.</div>
+        <div class="tarjeta vacio">Esta atención no tiene fichas de endodoncia.</div>
     @endif
 @endsection

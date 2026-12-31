@@ -12,7 +12,10 @@ class AccesoController extends Controller
     {
         $usuariosDemo = app()->environment('local') ? config('agendadent.usuarios_demo', []) : [];
 
-        return view('acceso.login', compact('usuariosDemo'));
+        // Sin caché: al volver con "atrás" el navegador pide la página de nuevo y,
+        // si la sesión sigue abierta, el middleware guest lleva directo al inicio.
+        return response()->view('acceso.login', compact('usuariosDemo'))
+            ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
     }
 
     public function ingresar(Request $request)

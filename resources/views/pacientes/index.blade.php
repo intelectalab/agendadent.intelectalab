@@ -1,4 +1,5 @@
 @extends('layout')
+@section('titulo', 'Pacientes')
 
 @section('contenido')
     <div class="encabezado">

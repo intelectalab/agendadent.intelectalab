@@ -8,7 +8,7 @@
         ['Ortodoncia', 'Control del caso, arcos, aparatología, recementados e imágenes', route('ortodoncia.atencion', $atencion), \App\Domain\Ortodoncia\Modelos\ControlOrtodoncia::where('atencion_id', $atencion->id)->exists()],
     ];
 @endphp
-<div class="tarjeta" style="margin-top:20px">
+<div class="tarjeta">
     <div class="titulo-tarjeta"><h2>Fichas especializadas</h2><span class="sub derecha">Quedan fijas al firmar la atención</span></div>
     <div class="fichas">
         @foreach ($fichas as [$nombre, $detalle, $url, $tiene])
