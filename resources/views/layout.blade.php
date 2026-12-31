@@ -81,7 +81,8 @@
                 <button type="button" class="buscar-movil" data-abrir-buscador aria-label="Buscar">@include('partes.icono', ['n' => 'buscar'])</button>
             </div>
             <header class="barra-superior">
-                <div class="bs-titulo">@yield('titulo', 'AgendaDent')</div>
+                <button type="button" class="bs-buscar" data-abrir-buscador>@include('partes.icono', ['n' => 'buscar'])<span>Buscar paciente, cita o pantalla…</span><kbd>Ctrl K</kbd></button>
+                <div class="bs-fecha">@include('partes.icono', ['n' => 'agenda'])<span>{{ ucfirst(now(config('agendadent.zona_horaria'))->locale('es')->isoFormat('dddd D [de] MMMM')) }}</span></div>
                 <div class="bs-sede">@include('partes.icono', ['n' => 'inicio'])<span>{{ $empresaMenu }}</span></div>
                 <a class="bs-usuario" href="{{ route('cuenta.index') }}" title="Mi cuenta"><span class="avatar">{{ $iniciales }}</span><span><strong>{{ $um->nombre }}</strong><small>{{ $um->nombreRoles() }}</small></span></a>
             </header>

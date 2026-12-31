@@ -1096,3 +1096,29 @@ th { background:#f1f6fa; color:#4b6b85; }
 .bi-centro p { margin:0; color:#b9d3e6; }
 @keyframes trazo { to { stroke-dashoffset:0; } }
 @media (prefers-reduced-motion: reduce) { .bienvenida-ingreso, .pantalla-ingreso, .carga-pagina { animation:none !important; } .bienvenida-ingreso { display:none; } }
+
+/* Barra superior: buscador y fecha en lugar del título repetido */
+.bs-buscar { display:flex; align-items:center; gap:10px; width:min(420px, 40vw); height:38px; padding:0 12px; border:1px solid var(--linea); border-radius:10px; background:#f4f7fa; color:var(--tenue); font:inherit; font-size:13.5px; cursor:pointer; transition:border-color .15s, background .15s, box-shadow .15s; }
+.bs-buscar:hover { background:#fff; border-color:#b9d3e6; box-shadow:0 0 0 4px rgba(1,156,150,.08); }
+.bs-buscar svg { width:16px; height:16px; flex:none; }
+.bs-buscar span { flex:1; text-align:left; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.bs-buscar kbd { font:inherit; font-size:11px; padding:2px 6px; border-radius:5px; background:#fff; border:1px solid var(--linea); color:var(--suave); }
+.bs-fecha { display:flex; align-items:center; gap:7px; margin-right:auto; color:var(--suave); font-size:13.5px; font-weight:500; white-space:nowrap; }
+.bs-fecha svg { width:16px; height:16px; color:var(--marca); }
+@media (max-width:1100px) { .bs-fecha { display:none; } .bs-buscar { margin-right:auto; } }
+
+/* Títulos dentro de recuadros (portal del paciente, verificación) con fondo */
+.portal-caja > h1:first-child, .login > h1:first-child, .portal-caja > h1:first-of-type { margin:0 0 16px; padding:16px 20px; border-radius:12px; color:#fff; font-size:22px; background:radial-gradient(60% 140% at 100% 0%, rgba(20,184,166,.35), transparent 60%), linear-gradient(120deg, #012f57 0%, #004687 60%, #017a75 100%); box-shadow:0 10px 24px -14px rgba(1,47,87,.55); }
+body.portal { background:radial-gradient(900px 400px at 80% -10%, rgba(20,184,166,.12), transparent 60%), radial-gradient(700px 400px at -10% 10%, rgba(0,70,135,.08), transparent 60%), #f2f6f9; }
+body.portal { min-height:100vh; }
+.portal-barra { background:linear-gradient(90deg, #012f57, #004687 70%, #016c78) !important; }
+@media (min-width:861px) { .lateral .abrir-buscador { display:none; } }
+
+/* Botones parejos: mismo alto y ancho mínimo, uno al lado del otro en las tablas */
+.boton { display:inline-flex; align-items:center; justify-content:center; gap:6px; border:1px solid transparent; line-height:1.2; vertical-align:middle; white-space:nowrap; box-sizing:border-box; }
+.boton.sec { border-color:var(--linea-2); }
+.boton.chico { height:34px; min-width:104px; padding:0 14px; font-size:13px; border-radius:8px; }
+td > details, td > form, td > .boton { display:inline-flex; vertical-align:middle; margin:3px 0; }
+td > details + *, td > form + *, td > .boton + * { margin-left:6px; }
+td:has(> .boton, > details.anular, > form > .boton) { white-space:nowrap; }
+td > form > .boton, td > details > summary.boton { margin:0; }
