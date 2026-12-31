@@ -255,6 +255,7 @@ class ClinicasDemoSeeder extends Seeder
         $this->inventarioDeEjemplo($cajero, $sesion->sede_id);
         if (! app()->runningUnitTests()) {
             $this->gabineteDeEjemplo($sesion->sede_id, $cajero);
+            $this->especialidadesDeEjemplo($odontologo);
         }
         $operar->cerrar($sesion, $sesion->montosSistema(), null, $cajero);
     }
@@ -778,6 +779,137 @@ TXT.$nota]);
             }
         }
 
+    }
+
+    /**
+     * Fichas de especialidad con historia: endodoncias, implantes con su control, casos de
+     * ortodoncia con varios controles y sesiones de estética con consentimiento y lote.
+     * Usa las mismas reglas que la app (cada atención se firma con el titular).
+     */
+    private function especialidadesDeEjemplo(Usuario $titular): void
+    {
+        $zona = config('agendadent.zona_horaria');
+        $hoy = CarbonImmutable::now($zona)->startOfDay();
+        $profesional = $titular->profesional();
+        $pacientes = Paciente::with('historiaClinica')->orderBy('id')->skip(20)->take(9)->get()->values();
+        if ($pacientes->count() < 9 || ! $profesional) {
+            return;
+        }
+        $reloj = function (CarbonImmutable $momento) {
+            CarbonImmutable::setTestNow($momento);
+            \Illuminate\Support\Carbon::setTestNow($momento);
+        };
+        $atender = function (Paciente $paciente, string $motivo, CarbonImmutable $cuando, callable $detalle) use ($profesional, $titular, $reloj) {
+            $reloj($cuando);
+            $atencion = app(GuardarAtencion::class)->crear($paciente->historiaClinica, $profesional, [
+                'tipo' => 'continuadora', 'motivo_consulta' => $motivo, 'anamnesis' => null, 'examen' => null, 'plan_terapeutico' => null,
+            ]);
+            $detalle($atencion);
+            app(FirmarAtencion::class)->ejecutar($atencion->refresh(), $titular);
+
+            return $atencion;
+        };
+
+        try {
+            // Endodoncia
+            foreach ([
+                [$pacientes[0], 36, 'Dolor espontáneo nocturno en molar inferior.', 'pulpitis_irreversible_sintomatica', 'periodontitis_apical_sintomatica', [['MV', 21, 'Cúspide MV', 'K 25'], ['ML', 20.5, 'Cúspide ML', 'K 25'], ['D', 22, 'Cúspide DV', 'K 30']], 40],
+                [$pacientes[1], 21, 'Cambio de color en incisivo tras un golpe.', 'necrosis_pulpar', 'absceso_apical_cronico', [['unico', 23.5, 'Borde incisal', 'K 40']], 15],
+            ] as [$paciente, $pieza, $motivo, $pulpar, $periapical, $conductos, $dias]) {
+                $atender($paciente, $motivo, $hoy->subDays($dias)->setTime(10, 30), function ($a) use ($pieza, $pulpar, $periapical, $conductos) {
+                    $control = $pieza === 36 ? 46 : 11;
+                    \App\Domain\Endodoncia\Modelos\PruebaVitalidad::create(['atencion_id' => $a->id, 'pieza_fdi' => $pieza, 'tipo' => 'frio', 'resultado' => $pulpar === 'necrosis_pulpar' ? 'negativa' : 'exagerada', 'pieza_control_fdi' => $control]);
+                    \App\Domain\Endodoncia\Modelos\PruebaVitalidad::create(['atencion_id' => $a->id, 'pieza_fdi' => $pieza, 'tipo' => 'percusion_vertical', 'resultado' => 'dolorosa', 'pieza_control_fdi' => $control]);
+                    $t = \App\Domain\Endodoncia\Modelos\TratamientoEndodoncia::create([
+                        'atencion_id' => $a->id, 'pieza_fdi' => $pieza, 'diagnostico_pulpar' => $pulpar, 'diagnostico_periapical' => $periapical,
+                        'tecnica_instrumentacion' => 'Rotatoria', 'tecnica_obturacion' => 'Condensación lateral', 'cemento' => 'AH Plus', 'sesiones' => count($conductos) > 1 ? 2 : 1,
+                    ]);
+                    foreach ($conductos as [$nombre, $longitud, $referencia, $lima]) {
+                        $t->conductos()->create(['nombre' => $nombre === 'ML' ? 'M' : $nombre, 'longitud_trabajo_mm' => $longitud, 'referencia_cuspidea' => $referencia, 'lima_maestra' => $lima, 'obturado' => true]);
+                    }
+                });
+            }
+
+            // Implantes: uno ya cargado y con control, otro osteointegrando
+            $implantes = [];
+            foreach ([[$pacientes[2], 36, 'LT-2026-0418', 120], [$pacientes[3], 46, 'LT-2026-0731', 30]] as [$paciente, $pieza, $lote, $dias]) {
+                $atender($paciente, 'Colocación de implante por pieza ausente.', $hoy->subDays($dias)->setTime(9, 0), function ($a) use ($pieza, $lote, &$implantes) {
+                    $implantes[] = \App\Domain\Implantes\Modelos\ImplanteColocado::create([
+                        'paciente_id' => $a->historiaClinica->paciente_id, 'atencion_id' => $a->id, 'profesional_id' => $a->profesional_id,
+                        'colocado_el' => $a->creado_en->timezone(config('agendadent.zona_horaria'))->toDateString(),
+                        'pieza_fdi' => $pieza, 'marca' => 'Straumann', 'sistema' => 'BLT', 'diametro_mm' => 4.1, 'longitud_mm' => 10, 'lote' => $lote,
+                        'torque_insercion_ncm' => 35, 'tipo_carga' => 'diferida', 'injerto_oseo' => $pieza === 36, 'membrana' => $pieza === 36,
+                    ]);
+                });
+            }
+            $atender($pacientes[2], 'Control de implante y carga protésica.', $hoy->subDays(10)->setTime(11, 0), function ($a) use ($implantes) {
+                \App\Domain\Implantes\Modelos\ImplanteControl::create(['implante_id' => $implantes[0]->id, 'atencion_id' => $a->id, 'fecha' => $a->creado_en->timezone(config('agendadent.zona_horaria'))->toDateString(), 'estabilidad' => 'firme', 'sangrado_perimplantario' => false, 'profundidad_sondaje_mm' => 3, 'observaciones' => 'Buena osteointegración. Se coloca corona.']);
+            });
+            $implantes[0]->update(['estado' => 'cargado', 'cargado_el' => $hoy->subDays(10)->toDateString()]);
+
+            // Ortodoncia: dos casos con controles mensuales
+            foreach ([
+                [$pacientes[4], 'brackets_metalicos', 'clase_ii_div_1', 'Corregir apiñamiento y resalte aumentado.', 24, 5, ['0.014 NiTi', '0.016 NiTi', '0.016x0.022 NiTi', '0.017x0.025 NiTi', '0.019x0.025 acero']],
+                [$pacientes[5], 'alineadores', 'clase_i', 'Alinear incisivos y cerrar diastema.', 12, 3, ['Alineador 1-4', 'Alineador 5-8', 'Alineador 9-12']],
+            ] as [$paciente, $tipo, $clase, $objetivo, $meses, $controles, $arcos]) {
+                $inicio = $hoy->subMonthsNoOverflow($controles);
+                $reloj($inicio->setTime(16, 0));
+                $caso = \App\Domain\Ortodoncia\Modelos\CasoOrtodoncia::create([
+                    'paciente_id' => $paciente->id, 'profesional_id' => $titular->id, 'tipo_aparatologia' => $tipo, 'diagnostico_clase' => $clase, 'objetivo' => $objetivo,
+                    'inicio_el' => $inicio->toDateString(), 'duracion_estimada_meses' => $meses, 'fin_estimado_el' => $inicio->addMonthsNoOverflow($meses)->toDateString(),
+                ]);
+                foreach (['alineacion', 'nivelacion', 'cierre_espacios', 'detallado', 'retencion'] as $i => $fase) {
+                    $caso->fases()->create(['orden' => $i + 1, 'nombre' => $fase]);
+                }
+                for ($n = 0; $n < $controles; $n++) {
+                    $fecha = $inicio->addMonthsNoOverflow($n)->setTime(16, 0);
+                    $ultimo = $n === $controles - 1;
+                    $atender($paciente, $n === 0 ? 'Instalación de aparatología.' : 'Control de ortodoncia.', $fecha, function ($a) use ($caso, $n, $tipo, $arcos, $ultimo, $hoy) {
+                        if ($n === 0) {
+                            $piezas = $tipo === 'alineadores' ? [null] : [13, 12, 11, 21, 22, 23, 33, 32, 31, 41, 42, 43];
+                            foreach ($piezas as $p) {
+                                \App\Domain\Ortodoncia\Modelos\Aparatologia::create(['caso_id' => $caso->id, 'pieza_fdi' => $p, 'dispositivo' => $tipo === 'alineadores' ? 'alineador' : 'bracket', 'marca' => $tipo === 'alineadores' ? 'Invisalign' : 'American Orthodontics', 'instalado_en' => now(), 'atencion_instalacion_id' => $a->id]);
+                            }
+                        }
+                        \App\Domain\Ortodoncia\Modelos\ControlOrtodoncia::create([
+                            'caso_id' => $caso->id, 'atencion_id' => $a->id, 'numero_control' => $n + 1,
+                            'fase_id' => $caso->fases()->where('orden', min(2, intdiv($n, 2) + 1))->value('id'),
+                            'arco_superior' => $arcos[$n], 'arco_inferior' => $arcos[$n], 'elasticos' => $n >= 3 ? 'Clase II 3/16 ligeros' : null,
+                            'procedimientos' => $n === 0 ? 'Cementado de brackets y primer arco.' : 'Cambio de arco y ligaduras.',
+                            'adherencia_paciente' => ['buena', 'buena', 'regular', 'buena', 'buena'][$n],
+                            'proximo_control_el' => $ultimo ? $hoy->addDays(21)->toDateString() : null,
+                        ]);
+                    });
+                }
+                $caso->update(['estado' => 'activo']);
+                // Alineación terminada; la segunda fase en curso.
+                $caso->fases()->where('orden', 1)->update(['estado' => 'completada', 'inicio_real_el' => $inicio->toDateString(), 'fin_real_el' => $inicio->addMonthsNoOverflow(2)->toDateString()]);
+                $caso->fases()->where('orden', 2)->update(['estado' => 'en_curso', 'inicio_real_el' => $inicio->addMonthsNoOverflow(2)->toDateString()]);
+            }
+
+            // Estética: consentimiento firmado en la misma atención y lote descontado
+            $reloj($hoy->subDays(60)->setTime(9, 0));
+            $servicio = Servicio::firstOrCreate(['codigo' => 'EST-01'], ['nombre' => 'Relleno con ácido hialurónico', 'precio_lista' => 900, 'tipo_afectacion_igv' => '10', 'requiere_pieza' => false]);
+            $producto = \App\Domain\Inventario\Modelos\Producto::create(['nombre' => 'Ácido hialurónico 1 ml', 'unidad_medida' => 'unidad', 'stock_minimo' => 2]);
+            $plantilla = PlantillaConsentimiento::where('tipo', 'informado')->first();
+            $lote = null;
+            foreach ([[$pacientes[6], 'labios', 45], [$pacientes[7], 'surco_nasogeniano', 20]] as [$paciente, $zonaFacial, $dias]) {
+                $atender($paciente, 'Armonización facial.', $hoy->subDays($dias)->setTime(15, 0), function ($a) use ($servicio, $producto, $plantilla, $titular, $zonaFacial, &$lote, $hoy) {
+                    $lote ??= app(\App\Domain\Inventario\Acciones\MoverInventario::class)->ingresar($producto, $a->sede_id, 'AH-2026-11', $hoy->addMonths(14)->toDateString(), 8, $titular, 'Compra', 380);
+                    $archivo = \Illuminate\Http\UploadedFile::fake()->createWithContent('consentimiento-firmado.pdf', "%PDF-1.4\n% Consentimiento firmado en papel (demostración)\n");
+                    $consentimiento = app(\App\Domain\Consentimientos\Acciones\RegistrarConsentimiento::class)->ejecutar($a, $plantilla, 'manuscrito_digitalizado', $archivo, $titular);
+                    $sesion = \App\Domain\Estetica\Modelos\SesionEstetica::create([
+                        'atencion_id' => $a->id, 'paciente_id' => $a->historiaClinica->paciente_id, 'profesional_id' => $a->profesional_id,
+                        'servicio_id' => $servicio->id, 'consentimiento_id' => $consentimiento->id, 'zona' => $zonaFacial, 'tecnica' => 'Cánula 25G', 'observaciones' => 'Sin complicaciones inmediatas.',
+                    ]);
+                    $mov = app(\App\Domain\Inventario\Acciones\MoverInventario::class)->mover($lote, 'salida', 1, $titular, 'Sesión estética', $a->id);
+                    $sesion->insumos()->create(['producto_id' => $producto->id, 'lote_id' => $lote->id, 'cantidad' => 1, 'unidad' => 'ml', 'movimiento_inventario_id' => $mov->id]);
+                });
+            }
+        } finally {
+            CarbonImmutable::setTestNow();
+            \Illuminate\Support\Carbon::setTestNow();
+        }
     }
 
     /** Productos con lotes: uno bajo el mínimo, uno por vencer y uno con un lote vencido. */
