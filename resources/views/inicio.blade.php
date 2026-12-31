@@ -8,28 +8,34 @@
 @endphp
 
 @section('contenido')
-    <div class="encabezado">
-        <div>
-            <h1>{{ $saludo }}, {{ \Illuminate\Support\Str::of($usuario->nombre)->explode(' ')->reject(fn ($p) => str_ends_with($p, '.'))->first() }}</h1>
-            <div class="sub">{{ ucfirst(now($zona)->locale('es')->isoFormat('dddd D [de] MMMM')) }} · {{ $usuario->empresa->nombre_comercial ?? $usuario->empresa->razon_social }}</div>
+    <section class="bienvenida">
+        <span class="orbe a"></span><span class="orbe b"></span><span class="rejilla-deco"></span>
+        <div class="bienvenida-texto">
+            <span class="bienvenida-fecha">{{ ucfirst(now($zona)->locale('es')->isoFormat('dddd D [de] MMMM')) }} · {{ $usuario->empresa->nombre_comercial ?? $usuario->empresa->razon_social }}</span>
+            <h1>{{ $saludo }}, <em>{{ \Illuminate\Support\Str::of($usuario->nombre)->explode(' ')->reject(fn ($p) => str_ends_with($p, '.'))->first() }}</em></h1>
+            <p>{{ isset($citas) ? 'Así va el día en la clínica.' : 'Este es tu resumen de hoy.' }}</p>
         </div>
-        @if (isset($caja))
-            <a href="{{ route('caja.index') }}" class="derecha etiqueta grande {{ $caja ? 'plan-aceptado_total' : 'gris' }}">{{ $caja ? 'Caja abierta' : 'Caja cerrada' }}</a>
-        @endif
-    </div>
-
-    <div class="cifras">
-        @isset($citas)
-            <div class="cifra"><span>Citas de hoy</span><strong>{{ $citas->where('estado', '!=', 'cancelada')->count() }}</strong></div>
-            @if ($misCitas !== null)
-                <div class="cifra"><span>Mis pacientes hoy</span><strong>{{ $misCitas->where('estado', '!=', 'cancelada')->count() }}</strong></div>
+        <div class="bienvenida-acciones">
+            @if (isset($caja))
+                <a href="{{ route('caja.index') }}" class="bienvenida-caja {{ $caja ? 'abierta' : '' }}"><i></i>{{ $caja ? 'Caja abierta' : 'Caja cerrada' }}</a>
             @endif
-            <div class="cifra"><span>En sala de espera</span><strong>{{ $enEspera->count() }}</strong></div>
-            <div class="cifra"><span>Atendidas</span><strong>{{ $citas->where('estado', 'atendida')->count() }}</strong></div>
+            @if ($usuario->tienePermiso('ver_agenda'))<a class="boton" href="{{ route('agenda.index') }}">@include('partes.icono', ['n' => 'agenda']) Agenda</a>@endif
+            @if ($usuario->tienePermiso('registrar_paciente'))<a class="boton cristal" href="{{ route('pacientes.create') }}">@include('partes.icono', ['n' => 'pacientes']) Nuevo paciente</a>@endif
+        </div>
+    </section>
+
+    <div class="cifras con-icono">
+        @isset($citas)
+            <div class="cifra"><i>@include('partes.icono', ['n' => 'agenda'])</i><span>Citas de hoy</span><strong>{{ $citas->where('estado', '!=', 'cancelada')->count() }}</strong></div>
+            @if ($misCitas !== null)
+                <div class="cifra"><i>@include('partes.icono', ['n' => 'pacientes'])</i><span>Mis pacientes hoy</span><strong>{{ $misCitas->where('estado', '!=', 'cancelada')->count() }}</strong></div>
+            @endif
+            <div class="cifra"><i>@include('partes.icono', ['n' => 'controles'])</i><span>En sala de espera</span><strong>{{ $enEspera->count() }}</strong></div>
+            <div class="cifra"><i>@include('partes.icono', ['n' => 'ok'])</i><span>Atendidas</span><strong>{{ $citas->where('estado', 'atendida')->count() }}</strong></div>
         @endisset
         @isset($cobradoHoy)
-            <div class="cifra"><span>Cobrado hoy</span><strong>{{ soles($cobradoHoy) }}</strong></div>
-            <div class="cifra {{ $vencidoMonto > 0 ? 'deuda' : '' }}"><span>Cuotas vencidas</span><strong>{{ soles($vencidoMonto) }}</strong></div>
+            <div class="cifra"><i>@include('partes.icono', ['n' => 'caja'])</i><span>Cobrado hoy</span><strong>{{ soles($cobradoHoy) }}</strong></div>
+            <div class="cifra {{ $vencidoMonto > 0 ? 'deuda' : '' }}"><i>@include('partes.icono', ['n' => 'reportes'])</i><span>Cuotas vencidas</span><strong>{{ soles($vencidoMonto) }}</strong></div>
         @endisset
     </div>
 

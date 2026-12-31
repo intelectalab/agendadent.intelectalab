@@ -637,16 +637,16 @@ details.mover-lote form select, details.mover-lote form input { flex:1 1 120px; 
 .etapa.activa .pista { outline:1px solid var(--linea-2); }
 .caida { font-size:12px; color:var(--suave); margin-top:4px; }
 .columnas { display:grid; grid-template-columns:repeat(8, 1fr); gap:10px; height:200px; align-items:end; }
-.columna { display:flex; flex-direction:column; align-items:center; height:100%; justify-content:flex-end; gap:6px; }
-.columna .barra { width:100%; max-width:56px; flex:1; display:flex; align-items:flex-end; }
-.columna .barra span { display:block; width:100%; background:#257de0; border-radius:4px 4px 0 0; }
-.columna.activa .barra span { background:#1b64be; }
-.columna .valor { font-size:11.5px; color:var(--tinta); }
-.columna .etq { font-size:11px; color:var(--tenue); }
+.columnas > .columna { display:flex; flex-direction:column; align-items:center; height:100%; justify-content:flex-end; gap:6px; }
+.columnas .columna .barra { width:100%; max-width:56px; flex:1; display:flex; align-items:flex-end; }
+.columnas .columna .barra span { display:block; width:100%; background:#257de0; border-radius:4px 4px 0 0; }
+.columnas .columna.activa .barra span { background:#1b64be; }
+.columnas .columna .valor { font-size:11.5px; color:var(--tinta); }
+.columnas .columna .etq { font-size:11px; color:var(--tenue); }
 .texto-deuda { color:#a1460f; }
 .tip-flotante { position:fixed; z-index:80; pointer-events:none; background:var(--noche); color:#fff; padding:8px 11px; border-radius:8px; font-size:12.5px; line-height:1.5; box-shadow:var(--sombra-alta); white-space:nowrap; }
 .tip-flotante b { font-weight:600; }
-@media (max-width:760px) { .columnas { gap:4px; } .columna .valor { font-size:9.5px; } }
+@media (max-width:760px) { .columnas { gap:4px; } .columnas .columna .valor { font-size:9.5px; } }
 .calor { table-layout:fixed; }
 .calor thead th:first-child, .calor tbody th { width:40px; }
 .calor td, .calor th { padding:0; }
@@ -864,3 +864,41 @@ body.comercial { background:#fff; }
 @media (max-width:560px) { .com-rejilla { grid-template-columns:1fr; } }
 .com-barra, .com-hero, .com-pie { padding-left:max(48px, calc((100% - 1064px) / 2)); padding-right:max(48px, calc((100% - 1064px) / 2)); }
 @media (max-width:980px) { .com-barra, .com-hero, .com-pie { padding-left:20px; padding-right:20px; } }
+
+/* Inicio: bienvenida al estilo de la página comercial */
+.bienvenida { position:relative; overflow:hidden; display:flex; align-items:flex-end; justify-content:space-between; gap:24px; flex-wrap:wrap; padding:30px 32px; margin-bottom:22px; border-radius:20px; color:#d9f3ef; background:radial-gradient(90% 120% at 0% 0%, #145b63 0%, #0b2f3e 50%, #081a28 100%); box-shadow:0 18px 40px -18px rgba(8,26,40,.55); }
+.bienvenida .orbe { position:absolute; border-radius:50%; filter:blur(40px); opacity:.5; pointer-events:none; animation:flotar 14s ease-in-out infinite; }
+.bienvenida .orbe.a { width:280px; height:280px; background:#14b8a6; right:-60px; top:-120px; }
+.bienvenida .orbe.b { width:220px; height:220px; background:#0ea5e9; left:30%; bottom:-150px; opacity:.28; animation-delay:-5s; }
+.bienvenida .rejilla-deco { position:absolute; inset:0; background-image:linear-gradient(rgba(255,255,255,.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.04) 1px, transparent 1px); background-size:36px 36px; mask-image:radial-gradient(80% 90% at 30% 30%, #000, transparent); pointer-events:none; }
+.bienvenida-texto, .bienvenida-acciones { position:relative; }
+.bienvenida-fecha { display:inline-block; font-size:12.5px; font-weight:600; color:#5eead4; background:rgba(94,234,212,.1); border:1px solid rgba(94,234,212,.22); padding:4px 11px; border-radius:999px; margin-bottom:12px; }
+.bienvenida h1 { color:#fff; font-size:30px; letter-spacing:-.8px; margin:0 0 6px; }
+.bienvenida h1 em { font-style:normal; background:linear-gradient(90deg, #5eead4, #a7f3d0); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.bienvenida p { margin:0; color:#a9c9d0; }
+.bienvenida-acciones { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.bienvenida-acciones .boton { display:inline-flex; align-items:center; gap:8px; padding:10px 16px; border-radius:10px; }
+.bienvenida-acciones .boton svg { width:17px; height:17px; }
+.boton.cristal { background:rgba(255,255,255,.08); color:#fff; border:1px solid rgba(255,255,255,.22); }
+.boton.cristal:hover { background:rgba(255,255,255,.16); }
+.bienvenida-caja { display:inline-flex; align-items:center; gap:8px; font-size:13px; font-weight:600; color:#cbd5e1; text-decoration:none; padding:9px 14px; border-radius:10px; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.12); }
+.bienvenida-caja i { width:8px; height:8px; border-radius:50%; background:#94a3b8; }
+.bienvenida-caja.abierta { color:#a7f3d0; }
+.bienvenida-caja.abierta i { background:#34d399; box-shadow:0 0 0 4px rgba(52,211,153,.18); }
+.cifras.con-icono .cifra { padding-right:62px; }
+.cifras.con-icono .cifra i { position:absolute; right:16px; top:50%; margin-top:-19px; width:38px; height:38px; border-radius:11px; display:grid; place-items:center; background:var(--marca-clara); color:var(--marca-osc); }
+.cifras.con-icono .cifra i svg { width:19px; height:19px; }
+.cifras.con-icono .cifra.deuda i { background:#fff1e6; color:#c2410c; }
+@media (max-width:760px) { .bienvenida { padding:24px 20px; } .bienvenida h1 { font-size:24px; } }
+
+/* Pulido general */
+.contenido > .encabezado h1, main .encabezado h1 { letter-spacing:-.6px; }
+.titulo-tarjeta h2 { font-weight:650; letter-spacing:-.2px; }
+th { background:var(--superficie-2); }
+.boton { border-radius:9px; transition:background .15s, transform .15s var(--curva), box-shadow .15s; }
+.boton:not(.sec):not(.cristal):not(.peligro):hover { box-shadow:0 6px 16px -6px rgba(11,148,136,.55); transform:translateY(-1px); }
+.cifras.con-icono .cifra { padding-right:18px; }
+.cifras.con-icono .cifra span { padding-right:40px; }
+.cifras.con-icono .cifra strong { white-space:nowrap; }
+.cifras.con-icono .cifra i { top:14px; margin-top:0; width:32px; height:32px; border-radius:9px; right:14px; }
+.cifras.con-icono .cifra i svg { width:17px; height:17px; }
